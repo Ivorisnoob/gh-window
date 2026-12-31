@@ -325,7 +325,9 @@ function titleBar(palette: Palette, username: string, avatar?: string | null): s
     field.x + (field.width - siteWidth - measure(name, size, "strong")) / 2;
 
   const picture = avatar
-    ? `<image href="${avatar}" x="${AVATAR.x}" y="${AVATAR.y}" width="${AVATAR.size}" height="${AVATAR.size}" clip-path="url(#avatar)"/>`
+    ? `<image href="${avatar}" x="${AVATAR.x}" y="${AVATAR.y}" width="${AVATAR.size}" height="${AVATAR.size}" clip-path="url(#avatar)"/>` +
+      // A white picture would have no edge on the light card.
+      `<circle cx="${AVATAR.x + AVATAR.size / 2}" cy="${middle}" r="${AVATAR.size / 2}" fill="none" stroke="${palette.frame}"/>`
     : `<circle cx="${AVATAR.x + AVATAR.size / 2}" cy="${middle}" r="${AVATAR.size / 2}" fill="${palette.rule}"/>` +
       drawText(username.slice(0, 1).toUpperCase() || "?", {
         x: AVATAR.x + AVATAR.size / 2, y: middle + 4, size: 11, style: "strong", fill: palette.muted, align: "middle",
