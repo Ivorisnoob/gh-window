@@ -264,7 +264,7 @@ function languages(stats: GitHubStats, palette: Palette, y: number, theme: Theme
 function visible(color: string, theme: Theme): string {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
   const brightness = r * 0.3 + g * 0.59 + b * 0.11;
-  if (theme === "dark" && brightness < 85) return mix(color, "#ffffff", 0.35);
+  if (theme === "dark" && brightness < 100) return mix(color, "#ffffff", 0.35);
   if (theme === "light" && brightness > 205) return mix(color, "#000000", 0.12);
   return color;
 }

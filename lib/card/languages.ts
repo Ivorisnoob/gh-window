@@ -31,6 +31,7 @@ const COLORS: Record<string, string> = {
   Nix: "#7e7eff",
   "Objective-C": "#438eff",
   OCaml: "#ef7a08",
+  OpenSCAD: "#e5cd45",
   Perl: "#0298c3",
   PHP: "#4F5D95",
   PowerShell: "#012456",
