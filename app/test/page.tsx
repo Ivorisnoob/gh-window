@@ -1,191 +1,82 @@
-import Link from "next/link";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { isUsername } from "@/lib/username";
+import { BASE_URL, cardPath, type CardQuery } from "@/lib/site";
+import AddressForm from "../components/AddressForm";
+import CodeLine from "../components/CodeLine";
+import SiteFooter from "../components/SiteFooter";
+import SiteHeader from "../components/SiteHeader";
 
 export const metadata: Metadata = {
-  title: "Test Embeds — gh-window",
-  description: "Test the gh-window embed variants in one page.",
+  title: "Test page: gh-window",
+  description: "The main gh-window variants on dark and light pages.",
 };
 
 interface Props {
-  searchParams: Promise<{ username?: string }>;
+  searchParams: Promise<{ username?: string | string[] }>;
 }
 
-export default async function TestPage({ searchParams }: Props) {
-  const { username: rawUsername } = await searchParams;
-  const username = rawUsername?.trim() || "ivorisnoob";
-  const baseUrl =
-    process.env.NEXT_PUBLIC_BASE_URL ?? "https://gh-window.vercel.app";
+/** The heights hold the space while the pictures load. */
+const VARIANTS: { title: string; query: CardQuery; height: number }[] = [
+  { title: "Default", query: {}, height: 302 },
+  { title: "Light theme", query: { theme: "light" }, height: 302 },
+  { title: "Chosen parts", query: { show: ["repos", "stars", "streak"] }, height: 258 },
+  {
+    title: "Without the city",
+    query: { show: ["repos", "stars", "followers", "langs"] },
+    height: 160,
+  },
+];
 
-  const variants = [
-    {
-      title: "Default",
-      description: "Default theme with the standard card payload.",
-      src: `${baseUrl}/api/${username}`,
-    },
-    {
-      title: "Light Theme",
-      description: "For READMEs or pages that need a lighter card.",
-      src: `${baseUrl}/api/${username}?theme=light`,
-    },
-    {
-      title: "Focused Stats",
-      description: "Only repos, stars, and streak for a tighter embed.",
-      src: `${baseUrl}/api/${username}?show=repos,stars,streak`,
-    },
-  ];
+export default async function TestPage({ searchParams }: Props) {
+  const { username: raw } = await searchParams;
+  const asked = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
+  const username = isUsername(asked) ? asked : "ivorisnoob";
 
   return (
     <>
-      <div className="bg-mesh" aria-hidden="true" />
-
-      <main className="page" style={{ justifyContent: "flex-start" }}>
-        <section
-          className="fade-up"
-          style={{
-            width: "100%",
-            maxWidth: 980,
-            display: "grid",
-            gap: 18,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "space-between",
-              gap: 16,
-              alignItems: "flex-start",
-            }}
-          >
-            <div style={{ maxWidth: 620 }}>
-              <p className="label" style={{ marginBottom: 10 }}>
-                Embed Test Bench
-              </p>
-              <h1 className="display" style={{ marginBottom: 12 }}>
-                Test all three
-                <br />
-                <em>embed variants.</em>
-              </h1>
-              <p className="lead">
-                Open this page locally and swap the username with
-                {" "}
-                <span style={{ color: "var(--accent)", fontWeight: 600 }}>
-                  /test?username=YOUR_USERNAME
-                </span>
-                .
-              </p>
-            </div>
-
-            <div
-              className="code-block"
-              style={{
-                minWidth: 260,
-                maxWidth: 320,
-                alignSelf: "stretch",
-              }}
-            >
-              <p className="label" style={{ marginBottom: 8 }}>
-                Active Username
-              </p>
-              <div style={{ fontSize: "1rem", fontWeight: 700 }}>{username}</div>
-            </div>
+      <SiteHeader />
+      <main className="bench">
+        <div className="bench-head">
+          <div>
+            <h1>Test page</h1>
+            <p>
+              The card for <Link href={`/${encodeURIComponent(username)}`}>{username}</Link>{" "}
+              the way a README shows it, on GitHub&apos;s dark and light backgrounds.
+            </p>
           </div>
+          <AddressForm
+            key={username}
+            action="Show"
+            path="/test?username="
+            defaultValue={username}
+          />
+        </div>
 
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 10,
-            }}
-          >
-            <Link href="/" className="toggle active">
-              Home
-            </Link>
-            <Link href="/docs" className="toggle">
-              Docs
-            </Link>
-            <Link href={`/${username}`} className="toggle">
-              Preview Builder
-            </Link>
-          </div>
-        </section>
-
-        <section
-          className="fade-up fade-up-d1"
-          style={{
-            width: "100%",
-            maxWidth: 980,
-            display: "grid",
-            gap: 24,
-          }}
-        >
-          {variants.map((variant) => {
-            const markdown = `![GitHub Stats](${variant.src})`;
-
-            return (
-              <article
-                key={variant.title}
-                className="card"
-                style={{
-                  padding: "clamp(18px, 3vw, 28px)",
-                  display: "grid",
-                  gap: 18,
-                }}
-              >
-                <div
-                  style={{
-                    display: "grid",
-                    gap: 6,
-                  }}
-                >
-                  <p className="label">{variant.title}</p>
-                  <h2
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      fontSize: "clamp(1.15rem, 2vw, 1.45rem)",
-                      lineHeight: 1.1,
-                    }}
-                  >
-                    {variant.title} embed
-                  </h2>
-                  <p className="lead" style={{ fontSize: "0.95rem" }}>
-                    {variant.description}
-                  </p>
-                </div>
-
-                <div
-                  className="test-variant-grid"
-                >
-                  <div className="card" style={{ overflow: "hidden" }}>
+        {VARIANTS.map((variant) => {
+          const path = cardPath(username, variant.query);
+          return (
+            <section key={variant.title}>
+              <h2>{variant.title}</h2>
+              <div className="bench-pages">
+                {["dark", "light"].map((page) => (
+                  <div key={page} className={`bench-page bench-page-${page}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={variant.src}
-                      alt={`${variant.title} GitHub stats card for ${username}`}
-                      style={{ width: "100%", height: "auto" }}
+                      src={path}
+                      alt={`${variant.title} on a ${page} page`}
+                      width={400}
+                      height={variant.height}
                     />
                   </div>
-
-                  <div style={{ display: "grid", gap: 12 }}>
-                    <div>
-                      <p className="label" style={{ marginBottom: 8 }}>
-                        Markdown Embed
-                      </p>
-                      <div className="code-block">{markdown}</div>
-                    </div>
-
-                    <div>
-                      <p className="label" style={{ marginBottom: 8 }}>
-                        Direct Image URL
-                      </p>
-                      <div className="code-block">{variant.src}</div>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </section>
+                ))}
+              </div>
+              <CodeLine code={`![GitHub Stats](${BASE_URL}${path})`} />
+            </section>
+          );
+        })}
       </main>
+      <SiteFooter />
     </>
   );
 }

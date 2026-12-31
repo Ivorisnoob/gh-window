@@ -1,113 +1,128 @@
-import { ImageResponse } from "@vercel/og";
-import { fetchGitHubStats } from "@/lib/github";
-import { renderCard, type Theme } from "@/lib/card";
+import { ImageResponse } from "next/og";
+import type { NextRequest } from "next/server";
+import { fetchAvatar, fetchGitHubStats } from "@/lib/github";
+import { usernameFromPath } from "@/lib/username";
+import { parseAccent, type Theme } from "@/lib/card/palette";
+import { parseShow, renderCard, renderNotice, type Card } from "@/lib/card/render";
 
 export const runtime = "edge";
 
 /**
- * Shared caching headers.
- *
- * - `Cache-Control`          → sent to downstream clients (browser, GitHub Camo
- *                               proxy). Camo respects max-age here.
- * - `Vercel-CDN-Cache-Control` → consumed by Vercel's CDN only, never forwarded
- *                               to the client. Keeps the generated PNG warm on
- *                               the edge so subsequent requests never hit the
- *                               origin (and therefore never risk a Camo timeout).
+ * `Cache-Control` goes to browsers and GitHub's image proxy (Camo).
+ * `Vercel-CDN-Cache-Control` is read by Vercel's CDN only, and keeps the card warm
+ * there so Camo rarely waits for GitHub's API.
  */
-const CACHE_HEADERS: Record<string, string> = {
+const FRESH = {
   "Cache-Control": "public, max-age=1800, s-maxage=3600, stale-while-revalidate=7200",
   "Vercel-CDN-Cache-Control": "s-maxage=3600, stale-while-revalidate=7200",
 };
 
-/**
- * Helper: generate a PNG via ImageResponse, then re-wrap it in a plain Response
- * with explicit headers so they are not consumed/stripped by Vercel's edge layer.
- */
-async function pngResponse(
-  element: React.ReactElement,
-  width: number,
-  height: number,
-  extraHeaders?: Record<string, string>
-): Promise<Response> {
-  const imgRes = new ImageResponse(element, { width, height });
+/** Problems clear up, so they aren't kept for long. */
+const BRIEF = {
+  "Cache-Control": "public, max-age=60, s-maxage=60",
+  "Vercel-CDN-Cache-Control": "s-maxage=60",
+};
 
-  // Read the full body so we know Content-Length (helps Camo)
-  const body = await imgRes.arrayBuffer();
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ username: string }> }
+) {
+  const username = usernameFromPath((await params).username);
+  const query = request.nextUrl.searchParams;
 
-  return new Response(body, {
-    status: 200,
+  const theme: Theme = query.get("theme") === "light" ? "light" : "dark";
+  const accent = parseAccent(query.get("accent"));
+  const png = query.get("format") === "png";
+
+  try {
+    const stats = await fetchGitHubStats(username);
+    const avatar = await fetchAvatar(stats.avatarUrl);
+    const cache = stats.incomplete ? BRIEF : FRESH;
+    const draw = (picture: string | null) =>
+      renderCard(stats, { theme, accent, show: parseShow(query.get("show")), avatar: picture });
+
+    if (!png) return svgResponse(draw(avatar), cache);
+
+    // The PNG renderer can't read GIFs, and throws on a damaged picture.
+    const picture = avatar?.startsWith("data:image/gif") ? null : avatar;
+    try {
+      return await pngResponse(draw(picture), picture, cache);
+    } catch (error) {
+      if (!picture) throw error;
+      return await pngResponse(draw(null), null, cache);
+    }
+  } catch (error) {
+    const missing = error instanceof Error && error.message === "USER_NOT_FOUND";
+    // No real name is longer, and a made-up one shouldn't cost anything to draw.
+    const name = username.slice(0, 50);
+    const card = missing
+      ? renderNotice(name, "Nobody lives here", `GitHub has no user called ${name}.`, { theme, accent })
+      : renderNotice(name, "GitHub isn't answering", "This card comes back by itself in a few minutes.", { theme, accent });
+    // An error status would show as a broken image, so the card carries the message.
+    return png ? pngResponse(card, null, BRIEF) : svgResponse(card, BRIEF);
+  }
+}
+
+function svgResponse(card: Card, cache: Record<string, string>): Response {
+  return new Response(card.svg, {
     headers: {
-      "Content-Type": "image/png",
-      "Content-Length": String(body.byteLength),
-      ...CACHE_HEADERS,
-      ...extraHeaders,
+      "Content-Type": "image/svg+xml; charset=utf-8",
+      // Opened on its own, the file may use its own styles and pictures and nothing else.
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:",
+      ...cache,
     },
   });
 }
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ username: string }> }
-) {
-  const { username } = await params;
-  const { searchParams } = new URL(request.url);
+/** For places that don't take SVG. Twice the size, so it stays sharp. */
+async function pngResponse(
+  card: Card,
+  avatar: string | null,
+  cache: Record<string, string>
+): Promise<Response> {
+  const scale = 2;
+  const size = { width: card.width * scale, height: card.height * scale };
+  const picture = card.avatar.size * scale;
 
-  const theme = (searchParams.get("theme") ?? "dark") as Theme;
-  const showParam = searchParams.get("show") ?? "";
-  const show = showParam ? showParam.split(",").map((s) => s.trim()) : [];
-  const accentParam = searchParams.get("accent") ?? "";
-  // Accept hex without # (e.g. ?accent=f97316)
-  const accent = /^[0-9a-fA-F]{3,6}$/.test(accentParam)
-    ? `#${accentParam}`
-    : undefined;
+  const image = new ImageResponse(
+    (
+      <div style={{ display: "flex", width: "100%", height: "100%" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+        <img src={`data:image/svg+xml;base64,${btoa(toBinary(card.svg))}`} {...size} />
+        {avatar && (
+          // The renderer drops pictures inside an SVG, so the avatar goes on top.
+          // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+          <img
+            src={avatar}
+            width={picture}
+            height={picture}
+            style={{
+              position: "absolute",
+              left: card.avatar.x * scale,
+              top: card.avatar.y * scale,
+              borderRadius: picture,
+            }}
+          />
+        )}
+      </div>
+    ),
+    size
+  );
 
-  // Validate theme
-  const validTheme: Theme = theme === "light" ? "light" : "dark";
+  // Read it whole so the length is known, which image proxies like.
+  const body = await image.arrayBuffer();
+  return new Response(body, {
+    headers: {
+      "Content-Type": "image/png",
+      "Content-Length": String(body.byteLength),
+      ...cache,
+    },
+  });
+}
 
-  try {
-    const stats = await fetchGitHubStats(username);
-    const card = renderCard(stats, validTheme, show, accent);
-
-    return pngResponse(card, 400, 220);
-  } catch (err) {
-    const msg =
-      err instanceof Error && err.message === "USER_NOT_FOUND"
-        ? `User "${username}" not found`
-        : "GitHub API error — try again later";
-
-    const bg = validTheme === "dark" ? "#0d1117" : "#ffffff";
-    const border = validTheme === "dark" ? "#30363d" : "#d0d7de";
-    const text = validTheme === "dark" ? "#e6edf3" : "#1f2328";
-    const muted = validTheme === "dark" ? "#8b949e" : "#57606a";
-
-    return pngResponse(
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          width: 400,
-          height: 120,
-          border: `1px solid ${border}`,
-          borderRadius: 16,
-          overflow: "hidden",
-          backgroundColor: bg,
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: "Inter, sans-serif",
-          gap: 8,
-        }}
-      >
-        <span style={{ fontSize: 28 }}>⚠️</span>
-        <span style={{ fontSize: 14, color: text }}>{msg}</span>
-        <span style={{ fontSize: 11, color: muted }}>gh-window</span>
-      </div>,
-      400,
-      120,
-      // Don't cache error responses as long
-      {
-        "Cache-Control": "public, max-age=60, s-maxage=60",
-        "Vercel-CDN-Cache-Control": "s-maxage=60",
-      }
-    );
-  }
+/** btoa only takes single-byte characters. */
+function toBinary(text: string): string {
+  let binary = "";
+  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
+  return binary;
 }

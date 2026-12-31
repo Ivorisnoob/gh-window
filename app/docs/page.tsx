@@ -1,313 +1,245 @@
-import Link from "next/link";
 import type { Metadata } from "next";
-import CopyMarkdownButton from "./CopyMarkdownButton";
+import Link from "next/link";
+import { cardPath, type CardQuery } from "@/lib/site";
+import CodeLine from "../components/CodeLine";
+import CopyButton from "../components/CopyButton";
+import SiteFooter from "../components/SiteFooter";
+import SiteHeader from "../components/SiteHeader";
+import { DOCS_MARKDOWN, HTML_EXAMPLE, MARKDOWN_EXAMPLE, PICTURE_EXAMPLE } from "./content";
 
 export const metadata: Metadata = {
-  title: "Docs — gh-window",
-  description:
-    "Detailed documentation for gh-window, including API parameters, embed examples, testing routes, and deployment notes.",
+  title: "Docs: gh-window",
+  description: "Every option for the gh-window card, how to read it and how to run your own.",
 };
 
-const BASE_URL = "https://gh-window.vercel.app";
-
-const DOCS_MARKDOWN = `# gh-window
-
-gh-window generates browser-window style GitHub stats cards that can be embedded in README files, portfolios, and any page that can render a remote image.
-
-## What it does
-
-- Renders a 400x220 Open Graph style image for a GitHub username
-- Supports dark and light card themes
-- Supports custom accent colors through a hex query parameter
-- Lets callers limit visible stats with the show query parameter
-- Falls back to a compact error card when the user does not exist or GitHub fails
-
-## Main endpoint
-
-\`\`\`
-${BASE_URL}/api/YOUR_USERNAME
-\`\`\`
-
-## Query parameters
-
-- \`theme\`: \`dark\` or \`light\`
-- \`accent\`: 3-digit or 6-digit hex without \`#\`
-- \`show\`: comma-separated stat keys
-
-## Supported show keys
-
-- \`repos\`
-- \`stars\`
-- \`followers\`
-- \`streak\`
-- \`langs\`
-
-## Notes on streak data
-
-- Streak data only appears when \`GITHUB_TOKEN\` is configured
-- Without a token, streak values stay unavailable and that section is omitted
-
-## Embed examples
-
-\`\`\`md
-![GitHub Stats](${BASE_URL}/api/YOUR_USERNAME)
-![GitHub Stats](${BASE_URL}/api/YOUR_USERNAME?theme=light)
-![GitHub Stats](${BASE_URL}/api/YOUR_USERNAME?show=repos,stars,streak)
-![GitHub Stats](${BASE_URL}/api/YOUR_USERNAME?theme=light&accent=84cc16)
-\`\`\`
-
-## HTML example
-
-\`\`\`html
-<img src="${BASE_URL}/api/YOUR_USERNAME" alt="GitHub stats" />
-\`\`\`
-
-## Testing surfaces
-
-- \`/test\`: in-app live test bench for the current deployment
-- \`/readme-test.html\`: plain HTML page that uses the production domain directly
-- \`README.test.md\`: markdown test file with production embeds
-
-## Caching
-
-- The image route returns cache headers for CDN reuse
-- GitHub user and repository data are fetched with revalidation enabled
-
-## Deployment requirements
-
-- \`NEXT_PUBLIC_BASE_URL\` should point to the deployed site URL
-- \`GITHUB_TOKEN\` is optional, but recommended for better API headroom and streak support
-
-## Project structure
-
-- \`app/api/[username]/route.tsx\`: image endpoint
-- \`lib/github.ts\`: GitHub REST and GraphQL data fetching
-- \`lib/card.tsx\`: card rendering for the image response
-- \`app/[username]/page.tsx\`: preview builder
-- \`app/test/page.tsx\`: embed test bench
-`;
-
-const embedExamples = [
-  `![GitHub Stats](${BASE_URL}/api/YOUR_USERNAME)`,
-  `![GitHub Stats](${BASE_URL}/api/YOUR_USERNAME?theme=light)`,
-  `![GitHub Stats](${BASE_URL}/api/YOUR_USERNAME?show=repos,stars,streak)`,
-  `![GitHub Stats](${BASE_URL}/api/YOUR_USERNAME?theme=light&accent=84cc16)`,
+const CONTENTS = [
+  ["start", "Quick start"],
+  ["options", "Options"],
+  ["parts", "Parts of the card"],
+  ["reader", "Match the reader"],
+  ["city", "How to read the city"],
+  ["host", "Run your own"],
+  ["test", "Test pages"],
 ];
 
-const htmlExample = `<img src="${BASE_URL}/api/YOUR_USERNAME" alt="GitHub stats" />`;
+interface ExampleProps {
+  query: CardQuery;
+  height: number;
+  children: React.ReactNode;
+}
+
+function Example({ query, height, children }: ExampleProps) {
+  const path = cardPath("ivorisnoob", query);
+  return (
+    <figure className="docs-example">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={path} alt="" width={400} height={height} loading="lazy" />
+      <figcaption>{children}</figcaption>
+    </figure>
+  );
+}
 
 export default function DocsPage() {
   return (
     <>
-      <div className="bg-mesh" aria-hidden="true" />
+      <SiteHeader />
+      <main className="docs">
+        <nav className="docs-contents" aria-label="On this page">
+          <ul>
+            {CONTENTS.map(([id, title]) => (
+              <li key={id}>
+                <a href={`#${id}`}>{title}</a>
+              </li>
+            ))}
+          </ul>
+          <CopyButton text={DOCS_MARKDOWN} label="Copy page as Markdown" className="button-quiet" />
+        </nav>
 
-      <main className="page docs-page">
-        <section className="docs-hero fade-up">
-          <div className="docs-hero-bar">
-            <div className="docs-hero-copy">
-              <p className="label" style={{ marginBottom: 8 }}>
-                Documentation
-              </p>
-              <h1 className="docs-hero-title">gh-window</h1>
-              <p className="lead docs-hero-lead">
-                Browser-window style GitHub stats cards delivered as image
-                responses for README files, HTML embeds, and profile pages.
-              </p>
+        <article className="docs-body">
+          <h1>Docs</h1>
+          <p className="docs-intro">
+            The card is an image at one address. Everything about it is set by what you add to
+            the end of that address. If you&apos;d rather click than type,{" "}
+            <Link href="/ivorisnoob">change a card with a live preview</Link> and copy the result.
+          </p>
+
+          <section id="start">
+            <h2>Quick start</h2>
+            <p>In a README, or anywhere else that reads Markdown:</p>
+            <CodeLine code={MARKDOWN_EXAMPLE} />
+            <p>In HTML:</p>
+            <CodeLine code={HTML_EXAMPLE} />
+            <p>
+              The card is 400 pixels wide and as tall as what it shows. It&apos;s an SVG, so it
+              stays sharp at any size.
+            </p>
+          </section>
+
+          <section id="options">
+            <h2>Options</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Option</th>
+                  <th scope="col">Values</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><code>theme</code></th>
+                  <td><code>dark</code> unless you say <code>light</code>.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>accent</code></th>
+                  <td>
+                    A colour as 3 or 6 hex digits, without the <code>#</code>. It&apos;s{" "}
+                    <code>f97316</code> unless you change it.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>show</code></th>
+                  <td>The parts to show, separated by commas. Leave it out to show them all.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>format</code></th>
+                  <td>
+                    <code>svg</code> unless you say <code>png</code>. The PNG is twice the size,
+                    for places that don&apos;t take SVG.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <div className="docs-examples">
+              <Example query={{ theme: "light" }} height={302}>
+                <code>?theme=light</code>
+              </Example>
+              <Example query={{ accent: "#f43f5e" }} height={302}>
+                <code>?accent=f43f5e</code>
+              </Example>
             </div>
+          </section>
 
-            <div className="docs-hero-meta">
-              <div className="docs-hero-stat">
-                <span className="docs-hero-stat-label">Endpoint</span>
-                <strong>/api/[username]</strong>
-              </div>
-              <div className="docs-hero-stat">
-                <span className="docs-hero-stat-label">Themes</span>
-                <strong>dark, light</strong>
-              </div>
-              <div className="docs-hero-stat">
-                <span className="docs-hero-stat-label">Formats</span>
-                <strong>Markdown, HTML</strong>
-              </div>
+          <section id="parts">
+            <h2>Parts of the card</h2>
+            <p>
+              These are the names <code>show</code> takes. They always come in the same order on
+              the card.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">What it shows</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><code>streak</code></th>
+                  <td>The city, your contributions in the last year and your streaks.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>repos</code></th>
+                  <td>Your public repositories.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>stars</code></th>
+                  <td>
+                    Stars on your own repositories, without forks.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>followers</code></th>
+                  <td>Your followers.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>langs</code></th>
+                  <td>Your repositories split by their main language, without forks.</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Stars and languages count your first 100 repositories.</p>
+            <div className="docs-examples">
+              <Example query={{ show: ["repos", "stars", "streak"] }} height={258}>
+                <code>?show=repos,stars,streak</code>
+              </Example>
+              <Example query={{ show: ["repos", "stars", "followers", "langs"] }} height={160}>
+                <code>?show=repos,stars,followers,langs</code>
+              </Example>
             </div>
-          </div>
+          </section>
 
-          <div className="docs-action-stack">
-            <CopyMarkdownButton markdown={DOCS_MARKDOWN} />
-            <Link href="/test" className="docs-action docs-action-secondary">
-              Open Test Bench
-            </Link>
-            <a
-              href="/readme-test.html"
-              className="docs-action docs-action-secondary"
-            >
-              Open HTML Test Page
-            </a>
-          </div>
+          <section id="reader">
+            <h2>Match the reader</h2>
+            <p>
+              GitHub has a dark and a light theme, and so do your readers. This shows each of them
+              the card that fits. It works in a README as it is.
+            </p>
+            <CodeLine code={PICTURE_EXAMPLE} />
+          </section>
 
-          <div className="code-block docs-hero-endpoint">
-            {BASE_URL}/api/YOUR_USERNAME?theme=light&accent=84cc16&show=repos,stars,streak
-          </div>
-        </section>
+          <section id="city">
+            <h2>How to read the city</h2>
+            <ul>
+              <li>
+                Each building is a week, and this week is on the right. Taller means more
+                contributions.
+              </li>
+              <li>Each lit window is a day with a contribution. Brighter means a busier day.</li>
+              <li>
+                In the dark theme, more stars on your repositories put more stars in the sky.
+              </li>
+            </ul>
+          </section>
 
-        <section className="docs-grid fade-up fade-up-d1">
-          <article className="docs-card docs-card-primary">
-            <p className="label" style={{ marginBottom: 10 }}>
-              Overview
+          <section id="host">
+            <h2>Run your own</h2>
+            <p>It&apos;s a Next.js app, and it reads two environment variables.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Variable</th>
+                  <th scope="col">What it does</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row"><code>GITHUB_TOKEN</code></th>
+                  <td>
+                    The city and streaks need it, and it raises GitHub&apos;s rate limit. It only
+                    reads public data. Without it, cards leave the city out.
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>NEXT_PUBLIC_BASE_URL</code></th>
+                  <td>Your site&apos;s address, used in the embed code it hands out.</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              Cards are kept for about an hour, so new numbers take a little while to show. A card
+              with an error on it is kept for a minute.
             </p>
-            <h2 className="docs-title">What this project ships</h2>
-            <div className="docs-list">
-              <p>Image endpoint for GitHub stats cards at `/api/[username]`.</p>
-              <p>Theme support for dark and light card variants.</p>
-              <p>Optional accent color control with hex values.</p>
-              <p>Selective stat rendering through the `show` query parameter.</p>
-              <p>Preview and testing surfaces for both app and plain HTML usage.</p>
-            </div>
-          </article>
+          </section>
 
-          <article className="docs-card">
-            <p className="label" style={{ marginBottom: 10 }}>
-              Endpoint
-            </p>
-            <h2 className="docs-title">Main production URL</h2>
-            <div className="code-block">{BASE_URL}/api/YOUR_USERNAME</div>
-            <p className="lead docs-inline-copy">
-              The endpoint returns a generated image, so it works in README
-              markdown, raw HTML, and any consumer that accepts a remote image
-              URL.
-            </p>
-          </article>
-        </section>
-
-        <section className="docs-grid docs-grid-wide fade-up fade-up-d2">
-          <article className="docs-card">
-            <p className="label" style={{ marginBottom: 10 }}>
-              Query Parameters
-            </p>
-            <h2 className="docs-title">Supported inputs</h2>
-            <div className="docs-table">
-              <div className="docs-table-row">
-                <strong>theme</strong>
-                <span>`dark` or `light`</span>
-              </div>
-              <div className="docs-table-row">
-                <strong>accent</strong>
-                <span>3-digit or 6-digit hex without `#`</span>
-              </div>
-              <div className="docs-table-row">
-                <strong>show</strong>
-                <span>Comma-separated subset of supported stat keys</span>
-              </div>
-            </div>
-          </article>
-
-          <article className="docs-card">
-            <p className="label" style={{ marginBottom: 10 }}>
-              show Keys
-            </p>
-            <h2 className="docs-title">Visible sections</h2>
-            <div className="docs-chip-row">
-              {["repos", "stars", "followers", "streak", "langs"].map((item) => (
-                <span key={item} className="chip">
-                  {item}
-                </span>
-              ))}
-            </div>
-            <p className="lead docs-inline-copy">
-              If `show` is omitted, gh-window renders all available sections.
-              `streak` only appears when streak data is available.
-            </p>
-          </article>
-
-          <article className="docs-card docs-card-emphasis">
-            <p className="label" style={{ marginBottom: 10 }}>
-              Streak Data
-            </p>
-            <h2 className="docs-title">Token-dependent section</h2>
-            <div className="docs-list">
-              <p>`GITHUB_TOKEN` enables the GraphQL contribution query.</p>
-              <p>Without the token, streak values remain unavailable.</p>
-              <p>The image still renders cleanly; the streak row is omitted.</p>
-            </div>
-          </article>
-        </section>
-
-        <section className="docs-grid docs-grid-wide fade-up fade-up-d3">
-          <article className="docs-card docs-card-code">
-            <p className="label" style={{ marginBottom: 10 }}>
-              Markdown Embeds
-            </p>
-            <h2 className="docs-title">Copy-ready examples</h2>
-            <div className="docs-code-stack">
-              {embedExamples.map((example) => (
-                <div key={example} className="code-block">
-                  {example}
-                </div>
-              ))}
-            </div>
-          </article>
-
-          <article className="docs-card docs-card-code">
-            <p className="label" style={{ marginBottom: 10 }}>
-              HTML
-            </p>
-            <h2 className="docs-title">Direct image usage</h2>
-            <div className="code-block">{htmlExample}</div>
-            <p className="lead docs-inline-copy">
-              Use the raw image URL when the consumer is not markdown-aware.
-            </p>
-          </article>
-        </section>
-
-        <section className="docs-grid docs-grid-wide fade-up fade-up-d4">
-          <article className="docs-card">
-            <p className="label" style={{ marginBottom: 10 }}>
-              Testing
-            </p>
-            <h2 className="docs-title">Ways to verify production behavior</h2>
-            <div className="docs-list">
-              <p>
-                `/test` shows the embed variants inside the Next app and lets
-                you change usernames.
-              </p>
-              <p>
-                `/readme-test.html` uses the production domain directly in a
-                plain browser page.
-              </p>
-              <p>
-                `README.test.md` lets you verify markdown rendering with the
-                real deployed image URLs.
-              </p>
-            </div>
-          </article>
-
-          <article className="docs-card">
-            <p className="label" style={{ marginBottom: 10 }}>
-              Deployment
-            </p>
-            <h2 className="docs-title">Environment and caching notes</h2>
-            <div className="docs-list">
-              <p>`NEXT_PUBLIC_BASE_URL` should resolve to the deployed site.</p>
-              <p>`GITHUB_TOKEN` improves rate limits and unlocks streak data.</p>
-              <p>The image route sets CDN-friendly cache headers.</p>
-              <p>GitHub fetches use revalidation to avoid hot-path overfetching.</p>
-            </div>
-          </article>
-
-          <article className="docs-card">
-            <p className="label" style={{ marginBottom: 10 }}>
-              Files
-            </p>
-            <h2 className="docs-title">Important implementation paths</h2>
-            <div className="docs-list">
-              <p>[app/api/[username]/route.tsx](/E:/Ivors/Developement/open-source/gh-window/app/api/[username]/route.tsx)</p>
-              <p>[lib/github.ts](/E:/Ivors/Developement/open-source/gh-window/lib/github.ts)</p>
-              <p>[lib/card.tsx](/E:/Ivors/Developement/open-source/gh-window/lib/card.tsx)</p>
-              <p>[app/[username]/page.tsx](/E:/Ivors/Developement/open-source/gh-window/app/[username]/page.tsx)</p>
-              <p>[app/test/page.tsx](/E:/Ivors/Developement/open-source/gh-window/app/test/page.tsx)</p>
-            </div>
-          </article>
-        </section>
+          <section id="test">
+            <h2>Test pages</h2>
+            <ul>
+              <li>
+                <Link href="/test">The test page</Link> shows the main variants on dark and light
+                pages, for any username.
+              </li>
+              <li>
+                <a href="/readme-test.html">The plain HTML page</a> uses the live site and nothing
+                from this app.
+              </li>
+              <li>
+                <code>README.test.md</code> in the repository does the same in Markdown, on GitHub.
+              </li>
+            </ul>
+          </section>
+        </article>
       </main>
+      <SiteFooter />
     </>
   );
 }
