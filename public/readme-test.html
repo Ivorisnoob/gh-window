@@ -322,7 +322,7 @@
       function render(username) {
         variantList.innerHTML = variants
           .map((variant) => {
-            const src = variant.url(username);
+            const src = variant.url(encodeURIComponent(username));
             const markdown = `![GitHub Stats](${src})`;
             const html = `<img src="${src}" alt="${username}'s GitHub stats" />`;
 
@@ -336,7 +336,7 @@
 
                 <div class="variant-grid">
                   <div class="preview">
-                    <img src="${src}" alt="${username}'s ${variant.title} GitHub stats card" />
+                    <img src="${escapeHtml(src)}" alt="${escapeHtml(username)}'s ${variant.title} GitHub stats card" />
                   </div>
 
                   <div class="code-stack">
