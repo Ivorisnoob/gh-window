@@ -18,9 +18,10 @@ interface Props {
 
 /** The heights hold the space while the pictures load. */
 const VARIANTS: { title: string; query: CardQuery; height: number }[] = [
-  { title: "Default", query: {}, height: 302 },
-  { title: "Light theme", query: { theme: "light" }, height: 302 },
-  { title: "Chosen parts", query: { show: ["repos", "stars", "streak"] }, height: 258 },
+  { title: "Default", query: {}, height: 328 },
+  { title: "Light theme", query: { theme: "light" }, height: 328 },
+  { title: "City at night", query: { world: "night" }, height: 328 },
+  { title: "Chosen parts", query: { show: ["repos", "stars", "streak"] }, height: 284 },
   {
     title: "Without the city",
     query: { show: ["repos", "stars", "followers", "langs"] },

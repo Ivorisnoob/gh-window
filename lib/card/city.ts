@@ -99,3 +99,12 @@ export function hash(text: string): number {
   for (const char of text) value = (value * 31 + char.charCodeAt(0)) % 100003;
   return value;
 }
+
+/** An ordinary-looking year, for when GitHub's numbers can't be had. */
+export const PLAIN_YEAR: ContributionWeek[] = Array.from({ length: 53 }, (_, week) =>
+  Array.from({ length: 7 }, (_, day) =>
+    noise(week * 7 + day) < 0.7
+      ? 1 + Math.floor(noise(week + 400) * 12 * noise(week * 9 + day))
+      : 0
+  )
+);

@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { DEFAULT_ACCENT, type Theme } from "@/lib/card/palette";
-import { SECTIONS, renderCard, renderNotice, type Section } from "@/lib/card/render";
+import type { Theme } from "@/lib/card/palette";
+import { SECTIONS, renderCard, renderNotice, renderPostcard, type Section } from "@/lib/card/render";
+import { WORLD_NAMES, world, worldFor, type WorldName } from "@/lib/card/worlds";
+import { PLAIN_YEAR } from "@/lib/card/city";
 import type { GitHubStats } from "@/lib/github";
 import { cardPath } from "@/lib/site";
 import AddressForm from "../components/AddressForm";
@@ -16,7 +18,12 @@ interface Props {
   stats: GitHubStats | null;
   avatar: string | null;
   baseUrl: string;
-  initial: { theme: ThemeChoice; accent: string | null; show: Section[] };
+  initial: {
+    theme: ThemeChoice;
+    world: WorldName | null;
+    accent: string | null;
+    show: Section[];
+  };
 }
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
@@ -26,7 +33,7 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 ];
 
 const ACCENTS = [
-  { value: DEFAULT_ACCENT, label: "Orange" },
+  { value: "#f97316", label: "Orange" },
   { value: "#f43f5e", label: "Rose" },
   { value: "#ec4899", label: "Pink" },
   { value: "#8b5cf6", label: "Violet" },
@@ -38,20 +45,23 @@ const ACCENTS = [
 
 const SECTION_LABELS: Record<Section, string> = {
   streak: "City and streak",
+  landmark: "Most starred repo",
   repos: "Repositories",
   stars: "Stars",
   followers: "Followers",
   langs: "Languages",
 };
 /** In the order they come on the card. */
-const SECTION_ORDER: Section[] = ["streak", "repos", "stars", "followers", "langs"];
+const SECTION_ORDER: Section[] = ["streak", "landmark", "repos", "stars", "followers", "langs"];
 
 const FORMATS = ["Markdown", "HTML", "Image link"] as const;
 type Format = (typeof FORMATS)[number];
 
 export default function Builder({ username, stats, avatar, baseUrl, initial }: Props) {
   const [theme, setTheme] = useState<ThemeChoice>(initial.theme);
-  const [accent, setAccent] = useState(initial.accent ?? DEFAULT_ACCENT);
+  // Null follows the top language, and the world's own colour.
+  const [chosen, setChosen] = useState<WorldName | null>(initial.world);
+  const [accent, setAccent] = useState(initial.accent);
   const [show, setShow] = useState<Section[]>(
     initial.show.length ? initial.show : [...SECTIONS]
   );
@@ -59,25 +69,40 @@ export default function Builder({ username, stats, avatar, baseUrl, initial }: P
   const [format, setFormat] = useState<Format>("Markdown");
 
   const cardTheme = theme === "auto" ? page : theme;
+  const language = stats?.languages[0]?.name;
+  const shown = chosen ?? worldFor(language);
+
+  const postcards = useMemo(() => {
+    const weeks = stats?.weeks.length ? stats.weeks : PLAIN_YEAR;
+    return WORLD_NAMES.map((name) => ({
+      name,
+      src: `data:image/svg+xml,${encodeURIComponent(renderPostcard(name, weeks, cardTheme))}`,
+    }));
+  }, [stats, cardTheme]);
 
   // Drawn here instead of fetched, so it keeps up with a dragged colour.
   const card = useMemo(
     () =>
       stats
-        ? renderCard(stats, { theme: cardTheme, accent, show, avatar, animate: false })
+        ? renderCard(stats, { theme: cardTheme, world: chosen, accent, show, avatar, animate: false })
         : renderNotice(
             username,
             "GitHub isn't answering",
             "Your card will still work. Try this page again soon.",
-            { theme: cardTheme, accent }
+            { theme: cardTheme, world: chosen, accent }
           ),
-    [stats, avatar, username, cardTheme, accent, show]
+    [stats, avatar, username, cardTheme, chosen, accent, show]
   );
 
   // Keep the choices in the address, so the page can be shared or reloaded.
   useEffect(() => {
     const timeout = window.setTimeout(() => {
-      const query = cardPath(username, { theme: theme === "light" ? "light" : "dark", accent, show });
+      const query = cardPath(username, {
+        theme: theme === "light" ? "light" : "dark",
+        world: chosen,
+        accent,
+        show,
+      });
       const options = new URLSearchParams(query.split("?")[1] ?? "");
       if (theme === "auto") options.set("theme", "auto");
       const search = decodeURIComponent(options.toString());
@@ -88,17 +113,20 @@ export default function Builder({ username, stats, avatar, baseUrl, initial }: P
       );
     }, 200);
     return () => window.clearTimeout(timeout);
-  }, [username, theme, accent, show]);
+  }, [username, theme, chosen, accent, show]);
 
   function toggle(section: Section) {
-    setShow((current) =>
-      SECTIONS.filter((key) =>
-        key === section ? !current.includes(key) : current.includes(key)
-      )
-    );
+    setShow((current) => {
+      const next = new Set(current);
+      if (!next.delete(section)) next.add(section);
+      // The landmark stands in the city, so they come and go together.
+      if (section === "landmark" && next.has("landmark")) next.add("streak");
+      if (section === "streak" && !next.has("streak")) next.delete("landmark");
+      return SECTIONS.filter((key) => next.has(key));
+    });
   }
 
-  const link = (t: Theme) => `${baseUrl}${cardPath(username, { theme: t, accent, show })}`;
+  const link = (t: Theme) => `${baseUrl}${cardPath(username, { theme: t, world: chosen, accent, show })}`;
   const code = embedCode(format, username, theme, link);
 
   return (
@@ -165,8 +193,53 @@ export default function Builder({ username, stats, avatar, baseUrl, initial }: P
         </fieldset>
 
         <fieldset>
+          <legend>World</legend>
+          <div className="worlds">
+            <label className="world-auto">
+              <input
+                type="radio"
+                name="world"
+                checked={chosen === null}
+                onChange={() => setChosen(null)}
+              />
+              <span>
+                Match the top language
+                <small>{whyHome(language)}</small>
+              </span>
+            </label>
+            {postcards.map(({ name, src }) => (
+              <label key={name} className="world">
+                <input
+                  type="radio"
+                  name="world"
+                  checked={chosen === name}
+                  onChange={() => setChosen(name)}
+                />
+                <span>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" width={336} height={212} />
+                  {world(name).label}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset>
           <legend>Accent</legend>
           <div className="swatches">
+            <label title="The world's own colour">
+              <input
+                type="radio"
+                name="accent"
+                aria-label="The world's own colour"
+                checked={accent === null}
+                onChange={() => setAccent(null)}
+              />
+              <span className="swatch-own" style={{ background: world(shown).accent }}>
+                Its own
+              </span>
+            </label>
             {ACCENTS.map((choice) => (
               <label key={choice.value} title={choice.label}>
                 <input
@@ -182,11 +255,11 @@ export default function Builder({ username, stats, avatar, baseUrl, initial }: P
             <label className="swatch-custom">
               <input
                 type="color"
-                value={accent}
+                value={accent ?? world(shown).accent}
                 aria-label="Another colour"
                 onChange={(event) => setAccent(event.target.value)}
               />
-              <span>{accent}</span>
+              <span>{accent ?? world(shown).accent}</span>
             </label>
           </div>
         </fieldset>
@@ -200,13 +273,19 @@ export default function Builder({ username, stats, avatar, baseUrl, initial }: P
                   type="checkbox"
                   checked={show.includes(section)}
                   // The last one stays on, because a card needs something in it.
-                  disabled={show.length === 1 && show.includes(section)}
+                  disabled={show.every((key) => key === section || (section === "streak" && key === "landmark"))}
                   onChange={() => toggle(section)}
                 />
                 <span>{SECTION_LABELS[section]}</span>
               </label>
             ))}
           </div>
+          {stats?.streakAvailable && !stats.landmark && show.includes("landmark") && (
+            <p className="builder-note">
+              The first repository to get a star becomes the landmark. Until then the card
+              leaves it out.
+            </p>
+          )}
         </fieldset>
 
         <fieldset>
@@ -241,6 +320,15 @@ export default function Builder({ username, stats, avatar, baseUrl, initial }: P
       </div>
     </main>
   );
+}
+
+/** Says which world the top language brings, and why. */
+function whyHome(language: string | undefined): string {
+  const { label, languages } = world(worldFor(language));
+  if (!language) return `There isn't one yet, so it's ${label}`;
+  return languages.includes(language)
+    ? `${language} lives in ${label}`
+    : `${language} has no world of its own, so it's ${label}`;
 }
 
 function embedCode(

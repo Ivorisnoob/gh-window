@@ -407,28 +407,56 @@ pre {
   color: var(--slate);
 }
 
-.variants ul {
+.variants-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
   gap: 56px clamp(24px, 5vw, 72px);
   margin-top: clamp(36px, 5vw, 56px);
   list-style: none;
 }
-.variants img,
+.variants-list img,
 .bench img {
   width: 100%;
   max-width: 480px;
 }
-.variants h3 {
+.variants-list h3 {
   margin-top: 22px;
   font-size: 1.25rem;
 }
-.variants li p {
+.variants-list li p {
   margin-block: 6px 10px;
   color: var(--slate);
 }
-.variants li code {
+.variants-list li code {
   color: var(--link);
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 32px 20px;
+  margin-top: clamp(36px, 5vw, 56px);
+  list-style: none;
+}
+.gallery a {
+  display: block;
+  text-decoration-line: none;
+}
+.gallery img {
+  width: 100%;
+  border-radius: 14px;
+}
+.gallery h3 {
+  margin-top: 12px;
+  font-size: 1.125rem;
+}
+.gallery a:hover {
+  text-decoration-line: underline;
+}
+.gallery p {
+  margin-top: 2px;
+  color: var(--slate);
+  font-size: 0.9375rem;
 }
 
 .paste {
@@ -547,6 +575,7 @@ pre {
 }
 .page-switch input,
 .segments input,
+.worlds input,
 .swatches input[type="radio"] {
   position: absolute;
   inset: 0;
@@ -565,6 +594,7 @@ pre {
 }
 .page-switch input:focus-visible + span,
 .segments input:focus-visible + span,
+.worlds input:focus-visible + span,
 .swatches input:focus-visible + span {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -623,6 +653,53 @@ pre {
   margin-top: 10px;
 }
 
+.worlds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 10px;
+}
+.worlds label {
+  position: relative;
+}
+.world-auto {
+  grid-column: 1 / -1;
+}
+.world-auto span {
+  display: block;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #e3e9f4;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.world-auto small {
+  display: block;
+  color: var(--slate);
+  font-size: 0.875rem;
+  font-weight: 450;
+}
+.world span {
+  display: block;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 550;
+  line-height: 1.3;
+}
+.world img {
+  width: 100%;
+  margin-bottom: 6px;
+  border-radius: 10px;
+}
+.world-auto input:checked + span,
+.world input:checked + span img {
+  box-shadow:
+    0 0 0 2px var(--day),
+    0 0 0 4px var(--ink);
+}
+.world input:checked + span {
+  font-weight: 700;
+}
+
 .swatches {
   display: flex;
   flex-wrap: wrap;
@@ -637,6 +714,14 @@ pre {
   width: 30px;
   height: 30px;
   border-radius: 9px;
+}
+.swatches .swatch-own {
+  width: auto;
+  padding-inline: 10px;
+  color: #11172a;
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 30px;
 }
 .swatches input[type="radio"]:checked + span {
   box-shadow:

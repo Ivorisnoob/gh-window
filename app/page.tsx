@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { fetchGitHubStats } from "@/lib/github";
+import { PLAIN_YEAR } from "@/lib/card/city";
 import { BASE_URL, cardPath, type CardQuery } from "@/lib/site";
 import AddressForm from "./components/AddressForm";
-import City, { PLAIN_YEAR } from "./components/City";
+import City from "./components/City";
 import CodeLine from "./components/CodeLine";
+import WorldGallery from "./components/WorldGallery";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
 
@@ -15,26 +17,26 @@ const VARIANTS: { name: string; query: CardQuery; note: string; height: number }
   {
     name: "Daylight",
     query: { theme: "light" },
-    note: "For READMEs and sites with a light background.",
-    height: 302,
+    note: "Every world has a day, for READMEs and sites with a light background.",
+    height: 328,
+  },
+  {
+    name: "Another world",
+    query: { world: "reef" },
+    note: "Your language picks one for you, and you can pick a different one.",
+    height: 328,
   },
   {
     name: "Your colour",
-    query: { accent: "#8b5cf6" },
+    query: { world: "night", accent: "#8b5cf6" },
     note: "The accent colours the sky and the lights, never the words.",
-    height: 302,
-  },
-  {
-    name: "Both together",
-    query: { theme: "light", accent: "#0ea5e9" },
-    note: "Any hex colour works in either theme.",
-    height: 302,
+    height: 328,
   },
   {
     name: "Only what you want",
-    query: { accent: "#10b981", show: ["repos", "stars", "streak"] },
+    query: { world: "arctic", show: ["repos", "stars", "streak"] },
     note: "Leave parts out and the card gets shorter to fit.",
-    height: 258,
+    height: 284,
   },
 ];
 
@@ -50,8 +52,9 @@ export default async function HomePage() {
           <div className="hero-copy">
             <h1>Put a window in your README</h1>
             <p>
-              gh-window draws your last year on GitHub as a city at night, with your stats
-              underneath. It&apos;s one image link, and there&apos;s nothing to sign up for.
+              gh-window draws your last year on GitHub as a city, in a world that comes from
+              your top language. It&apos;s one image link, and there&apos;s nothing to sign up
+              for.
             </p>
             <AddressForm />
             <p className="hero-examples">
@@ -71,7 +74,7 @@ export default async function HomePage() {
             src={cardPath(EXAMPLE)}
             alt={`The card for ${EXAMPLE}`}
             width={400}
-            height={302}
+            height={328}
           />
         </div>
         <City weeks={real?.weeks ?? PLAIN_YEAR} />
@@ -91,12 +94,12 @@ export default async function HomePage() {
                 <dd>Busy days shine brighter. Days off stay dark.</dd>
               </div>
               <div>
-                <dt>The night sky counts your stars</dt>
-                <dd>More stars on your repositories put more of them above the city.</dd>
+                <dt>The landmark is your most starred repo</dt>
+                <dd>It stands over the skyline with its name in neon.</dd>
               </div>
               <div>
-                <dt>The bar is what you write</dt>
-                <dd>It splits your own repositories by their main language, without forks.</dd>
+                <dt>The night sky counts your stars</dt>
+                <dd>More stars on your repositories put more of them above the city.</dd>
               </div>
             </dl>
             {real && (
@@ -111,13 +114,24 @@ export default async function HomePage() {
 
         <section className="variants">
           <div className="section-head">
+            <h2>Your language is your world</h2>
+            <p>
+              The language most of your repositories are in decides where your city stands.
+              Everyone&apos;s year fills it differently.
+            </p>
+          </div>
+          <WorldGallery username={EXAMPLE} />
+        </section>
+
+        <section className="variants">
+          <div className="section-head">
             <h2>Make it match the page it&apos;s on</h2>
             <p>
               Type your username above and you can change all of this with a live preview, or
               add the options to the link yourself.
             </p>
           </div>
-          <ul>
+          <ul className="variants-list">
             {VARIANTS.map((variant) => {
               const path = cardPath(EXAMPLE, variant.query);
               return (
