@@ -23,7 +23,7 @@ const monaspace = localFont({
 export const metadata: Metadata = {
   title: "gh-window: your GitHub year as a city",
   description:
-    "An image for your README that draws your last year on GitHub as a city at night, with your stats underneath.",
+    "An image for your README that draws your last year on GitHub as a city, in a world that comes from your top language.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

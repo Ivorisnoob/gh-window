@@ -1,7 +1,6 @@
 export type Theme = "dark" | "light";
 
-export const DEFAULT_ACCENT = "#f97316";
-
+/** The window around the scene: its bar, its words and its rules. */
 export interface Palette {
   frame: string;
   bar: string;
@@ -10,17 +9,9 @@ export interface Palette {
   rule: string;
   text: string;
   muted: string;
-  skyTop: string;
-  skyMiddle: string;
-  horizon: string;
-  buildings: [string, string];
-  /** Unlit, then the three brightnesses. */
-  windows: [string, string, string, string];
-  star: string | null;
 }
 
-/** The accent only colours the sky and the lights, so text stays readable with any of them. */
-export function paletteFor(theme: Theme, accent: string): Palette {
+export function paletteFor(theme: Theme): Palette {
   if (theme === "light") {
     return {
       frame: "#cfd6e4",
@@ -30,12 +21,6 @@ export function paletteFor(theme: Theme, accent: string): Palette {
       rule: "#e3e8f1",
       text: "#161c30",
       muted: "#5a647d",
-      skyTop: "#f6f9fe",
-      skyMiddle: mix("#f6f9fe", accent, 0.14),
-      horizon: mix("#ffffff", accent, 0.55),
-      buildings: ["#28314f", "#303a5c"],
-      windows: ["#38436a", mix("#7f86a3", accent, 0.45), mix("#ffd9a0", accent, 0.35), "#fff3d6"],
-      star: null,
     };
   }
   return {
@@ -46,12 +31,6 @@ export function paletteFor(theme: Theme, accent: string): Palette {
     rule: "#252d47",
     text: "#f2f4fb",
     muted: "#9aa4c0",
-    skyTop: "#0f1527",
-    skyMiddle: mix("#1a2140", accent, 0.16),
-    horizon: mix("#1d2444", accent, 0.72),
-    buildings: ["#0a0f1e", "#0d1325"],
-    windows: ["#151c33", mix("#4a4660", accent, 0.45), mix("#ffd08a", accent, 0.4), "#fff0cc"],
-    star: "#dfe6ff",
   };
 }
 
@@ -75,6 +54,25 @@ export function mix(from: string, to: string, amount: number): string {
         .padStart(2, "0")
     )
     .join("")}`;
+}
+
+/** Lightens a colour until it glows on a dark sign, however dark it starts. */
+export function tint(color: string, least: number, amount = 0.35): string {
+  let result = mix(color, "#ffffff", amount);
+  while (luminance(result) < least && amount < 1) {
+    amount = Math.min(1, amount + 0.05);
+    result = mix(color, "#ffffff", amount);
+  }
+  return result;
+}
+
+/** How bright a colour looks, from 0 to 1, the way contrast rules count it. */
+export function luminance(color: string): number {
+  const [r, g, b] = channels(color).map((value) => {
+    const share = value / 255;
+    return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  });
+  return r * 0.2126 + g * 0.7152 + b * 0.0722;
 }
 
 function channels(hex: string): number[] {

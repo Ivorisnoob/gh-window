@@ -29,10 +29,21 @@ export interface GitHubStats {
     totalThisYear: number;
   };
   streakAvailable: boolean;
+  /** Their most starred public repository, not counting forks. Null when none has a star. */
+  landmark: { name: string; stars: number } | null;
   /** The last year, oldest week first. Empty when streakAvailable is false. */
   weeks: ContributionWeek[];
   /** The calendar exists but couldn't be read this time, so don't keep this for long. */
   incomplete: boolean;
+}
+
+/** What this reads of a repository from GitHub's REST API. */
+interface Repo {
+  name: string;
+  fork: boolean;
+  private: boolean;
+  language: string | null;
+  stargazers_count: number;
 }
 
 export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
@@ -66,20 +77,32 @@ export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
   const user = await userRes.json();
   const repos = await reposRes.json();
 
-  const stars = (repos as { stargazers_count: number; fork: boolean }[]).reduce(
+  const stars = (repos as Repo[]).reduce(
     (sum, r) => sum + (r.fork ? 0 : r.stargazers_count),
     0
   );
 
-  const langCounts: Record<string, number> = {};
-  (repos as { language: string | null; fork: boolean }[]).forEach((r) => {
-    if (r.language && !r.fork) {
-      langCounts[r.language] = (langCounts[r.language] || 0) + 1;
+  const byLanguage = new Map<string, { repos: number; stars: number }>();
+  let landmark: GitHubStats["landmark"] = null;
+  for (const repo of repos as Repo[]) {
+    if (repo.fork || repo.private) continue;
+    if (repo.stargazers_count > (landmark?.stars ?? 0)) {
+      landmark = { name: repo.name, stars: repo.stargazers_count };
     }
-  });
-  const languages = Object.entries(langCounts)
-    .sort((a, b) => b[1] - a[1])
-    .map(([name, count]) => ({ name, repos: count }));
+    if (!repo.language) continue;
+    const so = byLanguage.get(repo.language) ?? { repos: 0, stars: 0 };
+    byLanguage.set(repo.language, {
+      repos: so.repos + 1,
+      stars: so.stars + repo.stargazers_count,
+    });
+  }
+  // The first one picks the world, so a tie goes to the language with more stars.
+  const languages = [...byLanguage]
+    .sort(
+      ([nameA, a], [nameB, b]) =>
+        b.repos - a.repos || b.stars - a.stars || (nameA < nameB ? -1 : 1)
+    )
+    .map(([name, { repos }]) => ({ name, repos }));
 
   // GraphQL for streaks (requires token)
   let streakAvailable = false;
@@ -95,6 +118,12 @@ export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
         body: JSON.stringify({
           query: `query ($login: String!) {
             user(login: $login) {
+              repositories(
+                first: 1, privacy: PUBLIC, isFork: false, ownerAffiliations: OWNER,
+                orderBy: { field: STARGAZERS, direction: DESC }
+              ) {
+                nodes { name stargazerCount }
+              }
               contributionsCollection {
                 contributionCalendar {
                   weeks {
@@ -121,6 +150,11 @@ export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
         const weeks: { contributionDays: ContributionDay[] }[] =
           gql?.data?.user?.contributionsCollection?.contributionCalendar
             ?.weeks ?? [];
+        // The list above stops at 100 repositories, and this looks through all of them.
+        const top = gql?.data?.user?.repositories?.nodes?.[0];
+        if (top?.stargazerCount > (landmark?.stars ?? 0)) {
+          landmark = { name: top.name, stars: top.stargazerCount };
+        }
         const allDays = weeks.flatMap((w) => w.contributionDays);
 
         if (allDays.length > 0) {
@@ -145,6 +179,7 @@ export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
     stars,
     followers: user.followers,
     languages,
+    landmark,
     streak,
     streakAvailable,
     weeks: contributionWeeks,

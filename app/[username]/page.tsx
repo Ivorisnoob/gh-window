@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { parseAccent } from "@/lib/card/palette";
 import { parseShow } from "@/lib/card/render";
+import { parseWorld } from "@/lib/card/worlds";
 import { fetchAvatar, fetchGitHubStats } from "@/lib/github";
 import { usernameFromPath } from "@/lib/username";
 import { BASE_URL } from "@/lib/site";
@@ -50,6 +51,7 @@ export default async function BuilderPage({ params, searchParams }: Props) {
         baseUrl={BASE_URL}
         initial={{
           theme: theme === "light" || theme === "auto" ? theme : "dark",
+          world: parseWorld(option("world")),
           accent: parseAccent(option("accent")),
           show: parseShow(option("show")),
         }}

@@ -40,6 +40,8 @@ interface DrawOptions {
   style: GlyphStyle;
   fill: string;
   align?: "start" | "middle" | "end";
+  /** So the same outlines can be used again, for a glow. */
+  id?: string;
 }
 
 /** Draws a line of text as outlines, so it looks the same everywhere. */
@@ -58,7 +60,8 @@ export function drawText(text: string, o: DrawOptions): string {
     }
     cursor += advance;
   }
-  return `<g fill="${o.fill}" transform="translate(${round(left)} ${round(o.y)}) scale(${scale})">${paths}</g>`;
+  const id = o.id ? ` id="${o.id}"` : "";
+  return `<g${id} fill="${o.fill}" transform="translate(${round(left)} ${round(o.y)}) scale(${scale})">${paths}</g>`;
 }
 
 export function round(value: number): number {

@@ -5,6 +5,7 @@ import CodeLine from "../components/CodeLine";
 import CopyButton from "../components/CopyButton";
 import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
+import { WORLD_NAMES, world } from "@/lib/card/worlds";
 import { DOCS_MARKDOWN, HTML_EXAMPLE, MARKDOWN_EXAMPLE, PICTURE_EXAMPLE } from "./content";
 
 export const metadata: Metadata = {
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 const CONTENTS = [
   ["start", "Quick start"],
   ["options", "Options"],
+  ["worlds", "Worlds"],
   ["parts", "Parts of the card"],
   ["reader", "Match the reader"],
   ["city", "How to read the city"],
@@ -90,10 +92,17 @@ export default function DocsPage() {
                   <td><code>dark</code> unless you say <code>light</code>.</td>
                 </tr>
                 <tr>
+                  <th scope="row"><code>world</code></th>
+                  <td>
+                    Where the city stands. Leave it out to go by the top language, or{" "}
+                    <a href="#worlds">pick one by name</a>.
+                  </td>
+                </tr>
+                <tr>
                   <th scope="row"><code>accent</code></th>
                   <td>
-                    A colour as 3 or 6 hex digits, without the <code>#</code>. It&apos;s{" "}
-                    <code>f97316</code> unless you change it.
+                    A colour as 3 or 6 hex digits, without the <code>#</code>. Leave it out for
+                    the world&apos;s own.
                   </td>
                 </tr>
                 <tr>
@@ -110,13 +119,44 @@ export default function DocsPage() {
               </tbody>
             </table>
             <div className="docs-examples">
-              <Example query={{ theme: "light" }} height={302}>
+              <Example query={{ theme: "light" }} height={328}>
                 <code>?theme=light</code>
               </Example>
-              <Example query={{ accent: "#f43f5e" }} height={302}>
-                <code>?accent=f43f5e</code>
+              <Example query={{ world: "night", accent: "#f43f5e" }} height={328}>
+                <code>?world=night&amp;accent=f43f5e</code>
               </Example>
             </div>
+          </section>
+
+          <section id="worlds">
+            <h2>Worlds</h2>
+            <p>
+              The language most of your repositories are in picks the world. If two are level,
+              the one with more stars wins. Put a name after <code>world=</code> to choose for
+              yourself.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">What it looks like</th>
+                  <th scope="col">Who lives there</th>
+                </tr>
+              </thead>
+              <tbody>
+                {WORLD_NAMES.map((name) => (
+                  <tr key={name}>
+                    <th scope="row"><code>{name}</code></th>
+                    <td>
+                      <strong>{world(name).label}</strong>
+                      <br />
+                      {world(name).about}
+                    </td>
+                    <td>{world(name).languages.join(", ") || "Every other language"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </section>
 
           <section id="parts">
@@ -136,6 +176,13 @@ export default function DocsPage() {
                 <tr>
                   <th scope="row"><code>streak</code></th>
                   <td>The city, your contributions in the last year and your streaks.</td>
+                </tr>
+                <tr>
+                  <th scope="row"><code>landmark</code></th>
+                  <td>
+                    Your most starred repository, as a tower with its name in neon. It needs the
+                    city, so asking for it brings <code>streak</code> too.
+                  </td>
                 </tr>
                 <tr>
                   <th scope="row"><code>repos</code></th>
@@ -159,7 +206,7 @@ export default function DocsPage() {
             </table>
             <p>Stars and languages count your first 100 repositories.</p>
             <div className="docs-examples">
-              <Example query={{ show: ["repos", "stars", "streak"] }} height={258}>
+              <Example query={{ show: ["repos", "stars", "streak"] }} height={284}>
                 <code>?show=repos,stars,streak</code>
               </Example>
               <Example query={{ show: ["repos", "stars", "followers", "langs"] }} height={160}>
@@ -186,7 +233,12 @@ export default function DocsPage() {
               </li>
               <li>Each lit window is a day with a contribution. Brighter means a busier day.</li>
               <li>
-                In the dark theme, more stars on your repositories put more stars in the sky.
+                The tower with the sign is your most starred public repository. Forks don&apos;t
+                count.
+              </li>
+              <li>
+                In the dark theme, more stars on your repositories put more stars in the sky, or
+                bubbles in the sea.
               </li>
             </ul>
           </section>

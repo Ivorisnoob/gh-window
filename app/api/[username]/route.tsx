@@ -4,6 +4,7 @@ import { fetchAvatar, fetchGitHubStats } from "@/lib/github";
 import { usernameFromPath } from "@/lib/username";
 import { parseAccent, type Theme } from "@/lib/card/palette";
 import { parseShow, renderCard, renderNotice, type Card } from "@/lib/card/render";
+import { parseWorld } from "@/lib/card/worlds";
 
 export const runtime = "edge";
 
@@ -32,6 +33,7 @@ export async function GET(
 
   const theme: Theme = query.get("theme") === "light" ? "light" : "dark";
   const accent = parseAccent(query.get("accent"));
+  const world = parseWorld(query.get("world"));
   const png = query.get("format") === "png";
 
   try {
@@ -39,7 +41,7 @@ export async function GET(
     const avatar = await fetchAvatar(stats.avatarUrl);
     const cache = stats.incomplete ? BRIEF : FRESH;
     const draw = (picture: string | null) =>
-      renderCard(stats, { theme, accent, show: parseShow(query.get("show")), avatar: picture });
+      renderCard(stats, { theme, accent, world, show: parseShow(query.get("show")), avatar: picture });
 
     if (!png) return svgResponse(draw(avatar), cache);
 
@@ -56,8 +58,8 @@ export async function GET(
     // No real name is longer, and a made-up one shouldn't cost anything to draw.
     const name = username.slice(0, 50);
     const card = missing
-      ? renderNotice(name, "Nobody lives here", `GitHub has no user called ${name}.`, { theme, accent })
-      : renderNotice(name, "GitHub isn't answering", "This card comes back by itself in a few minutes.", { theme, accent });
+      ? renderNotice(name, "Nobody lives here", `GitHub has no user called ${name}.`, { theme, accent, world })
+      : renderNotice(name, "GitHub isn't answering", "This card comes back by itself in a few minutes.", { theme, accent, world });
     // An error status would show as a broken image, so the card carries the message.
     return png ? pngResponse(card, null, BRIEF) : svgResponse(card, BRIEF);
   }
