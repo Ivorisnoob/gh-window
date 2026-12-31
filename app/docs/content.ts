@@ -38,9 +38,11 @@ Add these to the end of the link, for example \`?theme=light&accent=0ea5e9\`.
 
 - \`streak\`: the city, your contributions in the last year and your streaks.
 - \`repos\`: public repositories.
-- \`stars\`: stars on your own repositories, without forks. It counts the first 100.
+- \`stars\`: stars on your own repositories, without forks.
 - \`followers\`: followers.
-- \`langs\`: your repositories split by main language.
+- \`langs\`: your repositories split by main language, without forks.
+
+Stars and languages count your first 100 repositories.
 
 ## Match the reader's theme
 

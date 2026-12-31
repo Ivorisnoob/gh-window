@@ -1,3 +1,5 @@
+import { isUsername } from "./username";
+
 export interface ContributionDay {
   date: string;
   contributionCount: number;
@@ -29,11 +31,8 @@ export interface GitHubStats {
   streakAvailable: boolean;
   /** The last year, oldest week first. Empty when streakAvailable is false. */
   weeks: ContributionWeek[];
-}
-
-/** GitHub's own rule for usernames: letters, digits and single hyphens, 39 at most. */
-export function isUsername(value: string): boolean {
-  return /^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(value);
+  /** The calendar exists but couldn't be read this time, so don't keep this for long. */
+  incomplete: boolean;
 }
 
 export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
@@ -49,13 +48,14 @@ export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
     headers["Authorization"] = `Bearer ${process.env.GITHUB_TOKEN}`;
   }
 
+  const login = encodeURIComponent(username);
   const [userRes, reposRes] = await Promise.all([
-    fetch(`https://api.github.com/users/${username}`, {
+    fetch(`https://api.github.com/users/${login}`, {
       headers,
       next: { revalidate: 3600 },
     }),
     fetch(
-      `https://api.github.com/users/${username}/repos?per_page=100&type=owner`,
+      `https://api.github.com/users/${login}/repos?per_page=100&type=owner`,
       { headers, next: { revalidate: 3600 } }
     ),
   ]);
@@ -85,6 +85,7 @@ export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
   let streakAvailable = false;
   let streak = { current: 0, longest: 0, totalThisYear: 0 };
   let contributionWeeks: ContributionWeek[] = [];
+  let incomplete = false;
 
   if (process.env.GITHUB_TOKEN) {
     try {
@@ -92,8 +93,8 @@ export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
         method: "POST",
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({
-          query: `{
-            user(login: "${username}") {
+          query: `query ($login: String!) {
+            user(login: $login) {
               contributionsCollection {
                 contributionCalendar {
                   weeks {
@@ -103,12 +104,20 @@ export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
               }
             }
           }`,
+          variables: { login: username },
         }),
-        next: { revalidate: 3600 },
+        // Shorter than the rest: GitHub reports its errors with a 200, which Next
+        // would otherwise keep for the full hour.
+        next: { revalidate: 300 },
       });
 
+      incomplete = !gqlRes.ok;
       if (gqlRes.ok) {
         const gql = await gqlRes.json();
+        // Organizations have no calendar, which is an answer and not a failure.
+        incomplete = ((gql?.errors ?? []) as { type?: string }[]).some(
+          (error) => error.type !== "NOT_FOUND"
+        );
         const weeks: { contributionDays: ContributionDay[] }[] =
           gql?.data?.user?.contributionsCollection?.contributionCalendar
             ?.weeks ?? [];
@@ -124,7 +133,7 @@ export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
         }
       }
     } catch {
-      // streak stays default
+      incomplete = true;
     }
   }
 
@@ -139,6 +148,7 @@ export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
     streak,
     streakAvailable,
     weeks: contributionWeeks,
+    incomplete: incomplete && !streakAvailable,
   };
 }
 

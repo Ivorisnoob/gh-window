@@ -144,8 +144,7 @@ export default function DocsPage() {
                 <tr>
                   <th scope="row"><code>stars</code></th>
                   <td>
-                    Stars on your own repositories, without forks. It counts the first 100
-                    repositories.
+                    Stars on your own repositories, without forks.
                   </td>
                 </tr>
                 <tr>
@@ -158,6 +157,7 @@ export default function DocsPage() {
                 </tr>
               </tbody>
             </table>
+            <p>Stars and languages count your first 100 repositories.</p>
             <div className="docs-examples">
               <Example query={{ show: ["repos", "stars", "streak"] }} height={258}>
                 <code>?show=repos,stars,streak</code>

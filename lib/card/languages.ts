@@ -1,3 +1,5 @@
+import { hash } from "./city";
+
 /** The colours GitHub gives languages, for the ones that turn up most. */
 const COLORS: Record<string, string> = {
   Assembly: "#6E4C13",
@@ -51,6 +53,9 @@ const COLORS: Record<string, string> = {
   Zig: "#ec915c",
 };
 
+/** For everything else, so two unlisted languages are rarely the same colour. */
+const OTHERS = ["#8b93a8", "#5f9ea0", "#b08d57", "#9b7fb8", "#6f9a62", "#c07a7a", "#6b8fc4"];
+
 export function languageColor(name: string): string {
-  return COLORS[name] ?? "#8b93a8";
+  return COLORS[name] ?? OTHERS[hash(name) % OTHERS.length];
 }

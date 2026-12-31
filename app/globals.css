@@ -8,9 +8,9 @@
   --ink: #161c30;
   --slate: #56607a;
   --line: #d9e0ec;
-  --ember: #f97316;
   --lamp: #ffc574;
   --link: #a8430a;
+  --focus: #c2410c;
 
   --body: var(--font-mona), system-ui, sans-serif;
   --code: var(--font-monaspace), ui-monospace, monospace;
@@ -83,7 +83,7 @@ fieldset {
 }
 
 :focus-visible {
-  outline: 3px solid var(--ember);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -181,7 +181,7 @@ pre {
   color: var(--ink);
 }
 .address:focus-within {
-  outline: 3px solid var(--ember);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -234,6 +234,10 @@ pre {
 
 /* Home: the city at dusk */
 
+.hero,
+.legend {
+  --focus: var(--lamp);
+}
 .hero {
   position: relative;
   display: flex;
@@ -262,7 +266,7 @@ pre {
   width: 100%;
   max-width: calc(var(--page) + var(--gutter) * 2);
   margin-inline: auto;
-  padding: clamp(24px, 4vh, 56px) var(--gutter) 250px;
+  padding: clamp(24px, 4vh, 56px) var(--gutter) max(250px, 17.5vw);
 }
 
 .hero h1 {
@@ -307,7 +311,9 @@ pre {
   bottom: 0;
   left: 50%;
   width: max(100%, 1080px);
-  height: 230px;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 1440 / 230;
   translate: -50% 0;
 }
 .city-wall-0 {
@@ -555,7 +561,7 @@ pre {
 .page-switch input:focus-visible + span,
 .segments input:focus-visible + span,
 .swatches input:focus-visible + span {
-  outline: 3px solid var(--ember);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -869,9 +875,6 @@ pre {
   .hero-card {
     max-width: 440px;
   }
-  .city {
-    height: 170px;
-  }
   .builder-stage {
     position: static;
   }
@@ -880,7 +883,6 @@ pre {
   }
   .docs-contents {
     position: static;
-    order: 1;
   }
 }
 
@@ -905,10 +907,16 @@ pre {
 }
 
 @media (max-width: 440px) {
-  .hero .address {
+  .docs-body tbody th {
+    padding-right: 16px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 9ch;
+  }
+  .address {
     flex-direction: column;
   }
-  .hero .address button {
+  .address button {
     height: 46px;
   }
 }

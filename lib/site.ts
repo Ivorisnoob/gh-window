@@ -22,5 +22,5 @@ export function cardPath(username: string, query: CardQuery = {}): string {
   if (query.show?.length && query.show.length < SECTIONS.length) {
     options.push(`show=${query.show.join(",")}`);
   }
-  return `/api/${username}${options.length ? `?${options.join("&")}` : ""}`;
+  return `/api/${encodeURIComponent(username)}${options.length ? `?${options.join("&")}` : ""}`;
 }

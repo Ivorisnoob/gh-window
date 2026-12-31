@@ -343,7 +343,7 @@ function titleBar(palette: Palette, username: string, avatar?: string | null): s
 /** 3,723 stays exact, 48,210 becomes 48.2k. */
 export function formatCount(value: number): string {
   if (value < 10_000) return value.toLocaleString("en-US");
-  const [amount, unit] = value < 999_950 ? [value / 1000, "k"] : [value / 1_000_000, "M"];
+  const [amount, unit] = value < 999_500 ? [value / 1000, "k"] : [value / 1_000_000, "M"];
   const digits = amount < 99.95 ? 1 : 0;
   return `${amount.toFixed(digits).replace(/\.0$/, "")}${unit}`;
 }
@@ -370,6 +370,8 @@ function describe(stats: GitHubStats, show: readonly Section[]): string {
 
 function escapeXml(text: string): string {
   return text
+    // XML has no way to write these.
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")

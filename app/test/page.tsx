@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { isUsername } from "@/lib/github";
+import { isUsername } from "@/lib/username";
 import { BASE_URL, cardPath, type CardQuery } from "@/lib/site";
 import AddressForm from "../components/AddressForm";
 import CodeLine from "../components/CodeLine";
@@ -41,7 +41,7 @@ export default async function TestPage({ searchParams }: Props) {
           <div>
             <h1>Test page</h1>
             <p>
-              The card for <Link href={`/${username}`}>{username}</Link>{" "}
+              The card for <Link href={`/${encodeURIComponent(username)}`}>{username}</Link>{" "}
               the way a README shows it, on GitHub&apos;s dark and light backgrounds.
             </p>
           </div>

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { isUsername } from "@/lib/username";
 
 interface Props {
   defaultValue?: string;
@@ -29,12 +30,12 @@ export default function AddressForm({
       .replace(/^@/, "")
       .replace(/[/?#].*$/, "");
 
-    if (!/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(username)) {
-      setProblem("GitHub usernames have only letters, numbers and hyphens.");
+    if (!isUsername(username)) {
+      setProblem("That doesn't look like a GitHub username. They have letters, numbers and hyphens.");
       return;
     }
     setProblem("");
-    router.push(`${path}${username}`);
+    router.push(`${path}${encodeURIComponent(username)}`);
   }
 
   return (

@@ -20,9 +20,9 @@ export default function NotFound() {
           width={card.width}
           height={card.height}
         />
-        <h1>There&apos;s no one at this address</h1>
-        <p>GitHub has no user with that name. Check the spelling and try again.</p>
-        <AddressForm action="Try again" />
+        <h1>There&apos;s nothing at this address</h1>
+        <p>The page may have moved. Looking for someone&apos;s card? Their username opens it.</p>
+        <AddressForm action="Open" />
       </main>
       <SiteFooter />
     </>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { parseAccent } from "@/lib/card/palette";
 import { parseShow } from "@/lib/card/render";
 import { fetchAvatar, fetchGitHubStats } from "@/lib/github";
+import { usernameFromPath } from "@/lib/username";
 import { BASE_URL } from "@/lib/site";
 import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
@@ -14,7 +15,7 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { username } = await params;
+  const username = usernameFromPath((await params).username);
   return {
     title: `${username}: gh-window`,
     description: `The GitHub year of ${username}, drawn as a city.`,
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function BuilderPage({ params, searchParams }: Props) {
-  const { username } = await params;
+  const username = usernameFromPath((await params).username);
   const query = await searchParams;
   const option = (name: string) => {
     const value = query[name];

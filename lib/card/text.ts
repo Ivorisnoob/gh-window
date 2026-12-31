@@ -20,12 +20,16 @@ export function truncate(
   style: GlyphStyle,
   width: number
 ): string {
-  if (measure(text, size, style) <= width) return text;
-  let cut = text;
-  while (cut.length > 1 && measure(`${cut}…`, size, style) > width) {
-    cut = cut.slice(0, -1);
+  const ellipsis = measure("…", size, style);
+  let used = 0;
+  let cut = 0;
+  for (const char of text) {
+    used += measure(char, size, style);
+    if (used > width) return `${text.slice(0, cut)}…`;
+    // The longest part that still leaves room for the ellipsis.
+    if (used + ellipsis <= width) cut += char.length;
   }
-  return `${cut}…`;
+  return text;
 }
 
 interface DrawOptions {

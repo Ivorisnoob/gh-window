@@ -22,7 +22,11 @@ export function calcStreaks(days: ContributionDay[]): {
     }
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  // An empty day only ends the streak once it's over everywhere. The dates are UTC,
+  // so yesterday is still going on in the Americas for the first half of today.
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
+  const unfinished = new Date(now.getTime() - 12 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const reversed = [...sorted].reverse();
   let current = 0;
 
@@ -30,8 +34,7 @@ export function calcStreaks(days: ContributionDay[]): {
     if (d.date > today) continue;
     if (d.contributionCount > 0) {
       current++;
-    } else if (d.date !== today) {
-      // Today can still be saved, any other empty day ends the streak.
+    } else if (d.date < unfinished) {
       break;
     }
   }

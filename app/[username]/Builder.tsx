@@ -134,8 +134,9 @@ export default function Builder({ username, stats, avatar, baseUrl, initial }: P
         </div>
         {stats && !stats.streakAvailable && show.includes("streak") && (
           <p className="builder-note">
-            GitHub has no contribution calendar for this account right now, so the card leaves
-            the city out.
+            {stats.incomplete
+              ? "GitHub didn't send the contribution calendar this time, so the city is missing. It comes back by itself in a few minutes."
+              : "There's no contribution calendar for this account, so the card leaves the city out."}
           </p>
         )}
       </div>

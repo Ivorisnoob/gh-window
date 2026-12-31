@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 import { fetchAvatar, fetchGitHubStats } from "@/lib/github";
+import { usernameFromPath } from "@/lib/username";
 import { parseAccent, type Theme } from "@/lib/card/palette";
 import { parseShow, renderCard, renderNotice, type Card } from "@/lib/card/render";
 
@@ -26,7 +27,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ username: string }> }
 ) {
-  const { username } = await params;
+  const username = usernameFromPath((await params).username);
   const query = request.nextUrl.searchParams;
 
   const theme: Theme = query.get("theme") === "light" ? "light" : "dark";
@@ -36,18 +37,27 @@ export async function GET(
   try {
     const stats = await fetchGitHubStats(username);
     const avatar = await fetchAvatar(stats.avatarUrl);
-    const card = renderCard(stats, {
-      theme,
-      accent,
-      show: parseShow(query.get("show")),
-      avatar,
-    });
-    return png ? pngResponse(card, avatar, FRESH) : svgResponse(card, FRESH);
+    const cache = stats.incomplete ? BRIEF : FRESH;
+    const draw = (picture: string | null) =>
+      renderCard(stats, { theme, accent, show: parseShow(query.get("show")), avatar: picture });
+
+    if (!png) return svgResponse(draw(avatar), cache);
+
+    // The PNG renderer can't read GIFs, and throws on a damaged picture.
+    const picture = avatar?.startsWith("data:image/gif") ? null : avatar;
+    try {
+      return await pngResponse(draw(picture), picture, cache);
+    } catch (error) {
+      if (!picture) throw error;
+      return await pngResponse(draw(null), null, cache);
+    }
   } catch (error) {
     const missing = error instanceof Error && error.message === "USER_NOT_FOUND";
+    // No real name is longer, and a made-up one shouldn't cost anything to draw.
+    const name = username.slice(0, 50);
     const card = missing
-      ? renderNotice(username, "Nobody lives here", `GitHub has no user called ${username}.`, { theme, accent })
-      : renderNotice(username, "GitHub isn't answering", "This card comes back by itself in a few minutes.", { theme, accent });
+      ? renderNotice(name, "Nobody lives here", `GitHub has no user called ${name}.`, { theme, accent })
+      : renderNotice(name, "GitHub isn't answering", "This card comes back by itself in a few minutes.", { theme, accent });
     // An error status would show as a broken image, so the card carries the message.
     return png ? pngResponse(card, null, BRIEF) : svgResponse(card, BRIEF);
   }
