@@ -59,10 +59,15 @@ img {
   height: auto;
 }
 
+/* Mona Sans asks for an underline 0.32em thick, which browsers then break around every
+   p and g. Links set their own thin, whole line just below the descenders instead. Turn it
+   on and off with text-decoration-line: the shorthand would bring the font's line back. */
 a {
   color: inherit;
   text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
-  text-underline-offset: 0.2em;
+  text-decoration-thickness: max(1px, 0.085em);
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.27em;
 }
 a:hover {
   text-decoration-color: currentColor;
@@ -128,11 +133,11 @@ pre {
 .site-header nav a,
 .site-footer nav a {
   padding-block: 6px;
-  text-decoration: none;
+  text-decoration-line: none;
 }
 .site-header nav a:hover,
 .site-footer nav a:hover {
-  text-decoration: underline;
+  text-decoration-line: underline;
 }
 
 .brand {
@@ -142,7 +147,7 @@ pre {
   font-stretch: 112%;
   font-weight: 700;
   letter-spacing: -0.01em;
-  text-decoration: none;
+  text-decoration-line: none;
 }
 .brand img {
   border-radius: 8px;
@@ -699,11 +704,11 @@ pre {
   padding-block: 5px;
   color: var(--slate);
   font-weight: 550;
-  text-decoration: none;
+  text-decoration-line: none;
 }
 .docs-contents a:hover {
   color: var(--ink);
-  text-decoration: underline;
+  text-decoration-line: underline;
 }
 
 .docs-body h1,
