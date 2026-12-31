@@ -44,7 +44,11 @@ export const neon: World = {
         },
   roof(building, top, i) {
     const { x, width } = building;
-    if (i % 5 === 1) return box(x + width * 0.45, top - 6, 0.8, 6) + box(x + width * 0.25, top - 4.4, 3.8, 0.7);
+    if (i % 5 === 1) {
+      // An aerial, with its bars all on one side.
+      const mast = x + width * 0.3;
+      return box(mast, top - 6, 0.7, 6.1) + box(mast, top - 6, 3.6, 0.6) + box(mast, top - 4.6, 2.8, 0.6) + box(mast, top - 3.2, 2, 0.6);
+    }
     if (i % 5 === 3) return box(x + 1.4, top - 2.6, width - 3.4, 2.7);
     return "";
   },

@@ -251,6 +251,7 @@ function road(look: Look): string {
 }
 
 const SIGN = { y: 64, height: 18, size: 11.5 };
+const PLATE = "#0b0d1a";
 
 /** The most starred repository, up in lights. */
 function sign(name: string, look: Look): string {
@@ -276,8 +277,9 @@ function sign(name: string, look: Look): string {
     `<g class="sign">`,
     // Light spilling off the tube, wider and fainter each time.
     [9, 5.5, 3].map((spread) => `<rect ${plate} fill="none" stroke="${look.sign}" stroke-width="${spread}" stroke-opacity=".16"/>`).join(""),
-    `<rect ${plate} fill="#0b0d1a" stroke="${look.sign}" stroke-width="1.3"/>`,
-    `<use href="#name" stroke="${look.sign}" stroke-opacity=".3" stroke-width="300" stroke-linejoin="round"/>`,
+    `<rect ${plate} fill="${PLATE}" stroke="${look.sign}" stroke-width="1.3"/>`,
+    // The glow is mixed, not see-through: the PNG renderer drops opacity here.
+    `<use href="#name" stroke="${mix(PLATE, look.sign, 0.3)}" stroke-width="300" stroke-linejoin="round"/>`,
     `<path fill="${tube}" d="M${points.join("L")}z"/>`,
     letters,
     `</g>`,

@@ -50,7 +50,7 @@ export const island: World = {
       path(steam, mix(look.sky[2], "#ffffff", theme === "dark" ? 0.22 : 0.6), ' opacity=".5"') +
       path(`M-2 157V128Q36 88 74 116T150 138T214 157z`, mix(look.far, look.sky[2], 0.35)) +
       path(cone, look.near) +
-      path(`M294 78Q299 74 306 77T322 76Q330 73 335 78Q328 81 322 80.5T308 81T294 78z`, look.spark) +
+      path(`M296.5 77.5Q300 75 306 77T322 76Q329 74 332.5 77.5Q327 79.6 321 79.2T308 79.6T296.5 77.5z`, look.spark) +
       stroke(`M308 79q-5 12 0 20t-6 26M323 79q2 9 8 15`, look.spark, 1.8) +
       // Mist sits in the valley.
       path(`M-2 146q60 -10 120 0t140 -2t150 0v13H-2z`, look.sky[2], ' opacity=".5"')
