@@ -25,15 +25,13 @@ export function calcStreaks(days: ContributionDay[]): {
   const today = new Date().toISOString().slice(0, 10);
   const reversed = [...sorted].reverse();
   let current = 0;
-  let started = false;
 
   for (const d of reversed) {
     if (d.date > today) continue;
     if (d.contributionCount > 0) {
-      started = true;
       current++;
-    } else if (started) {
-      if (d.date === today) continue;
+    } else if (d.date !== today) {
+      // Today can still be saved, any other empty day ends the streak.
       break;
     }
   }
