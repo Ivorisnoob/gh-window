@@ -3,6 +3,15 @@ export interface ContributionDay {
   contributionCount: number;
 }
 
+/** Contributions per day, Sunday first. The first and last week of a year can be short. */
+export type ContributionWeek = number[];
+
+export interface LanguageShare {
+  name: string;
+  /** How many of the user's own repositories are mainly in this language. */
+  repos: number;
+}
+
 export interface GitHubStats {
   username: string;
   name: string;
@@ -10,16 +19,26 @@ export interface GitHubStats {
   repos: number;
   stars: number;
   followers: number;
-  topLanguages: string[];
+  /** Most used first. */
+  languages: LanguageShare[];
   streak: {
     current: number;
     longest: number;
     totalThisYear: number;
   };
   streakAvailable: boolean;
+  /** The last year, oldest week first. Empty when streakAvailable is false. */
+  weeks: ContributionWeek[];
+}
+
+/** GitHub's own rule for usernames: letters, digits and single hyphens, 39 at most. */
+export function isUsername(value: string): boolean {
+  return /^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(value);
 }
 
 export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
+  if (!isUsername(username)) throw new Error("USER_NOT_FOUND");
+
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
@@ -58,14 +77,14 @@ export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
       langCounts[r.language] = (langCounts[r.language] || 0) + 1;
     }
   });
-  const topLanguages = Object.entries(langCounts)
+  const languages = Object.entries(langCounts)
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 4)
-    .map(([lang]) => lang);
+    .map(([name, count]) => ({ name, repos: count }));
 
   // GraphQL for streaks (requires token)
   let streakAvailable = false;
   let streak = { current: 0, longest: 0, totalThisYear: 0 };
+  let contributionWeeks: ContributionWeek[] = [];
 
   if (process.env.GITHUB_TOKEN) {
     try {
@@ -99,6 +118,9 @@ export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
           const { calcStreaks } = await import("./streak");
           streak = calcStreaks(allDays);
           streakAvailable = true;
+          contributionWeeks = weeks.map((week) =>
+            week.contributionDays.map((day) => day.contributionCount)
+          );
         }
       }
     } catch {
@@ -107,14 +129,40 @@ export async function fetchGitHubStats(username: string): Promise<GitHubStats> {
   }
 
   return {
-    username,
+    username: user.login,
     name: user.name || username,
     avatarUrl: user.avatar_url,
     repos: user.public_repos,
     stars,
     followers: user.followers,
-    topLanguages,
+    languages,
     streak,
     streakAvailable,
+    weeks: contributionWeeks,
   };
+}
+
+/**
+ * The profile picture as a data URI, because an SVG in an <img> can't load other
+ * files. Resolves to null instead of holding the card up when it's slow or missing.
+ */
+export async function fetchAvatar(avatarUrl: string): Promise<string | null> {
+  try {
+    const url = new URL(avatarUrl);
+    url.searchParams.set("s", "64");
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(1500),
+      next: { revalidate: 86400 },
+    });
+    const type = res.headers.get("content-type") ?? "";
+    if (!res.ok || !/^image\/(png|jpeg|gif)$/.test(type)) return null;
+
+    let binary = "";
+    for (const byte of new Uint8Array(await res.arrayBuffer())) {
+      binary += String.fromCharCode(byte);
+    }
+    return `data:${type};base64,${btoa(binary)}`;
+  } catch {
+    return null;
+  }
 }
