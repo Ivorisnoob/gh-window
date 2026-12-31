@@ -151,6 +151,9 @@ pre {
 .site-header-night {
   color: #fff;
 }
+.site-header-night .brand img {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22);
+}
 
 .site-footer {
   color: var(--slate);
@@ -192,6 +195,7 @@ pre {
 }
 .address-site {
   color: var(--slate);
+  line-height: 44px;
 }
 .address-field input {
   flex: 1;
@@ -202,6 +206,7 @@ pre {
   outline: 0;
   background: none;
   font-weight: 650;
+  line-height: 44px;
 }
 .address-field input::placeholder {
   color: #7c869f;
@@ -398,7 +403,8 @@ pre {
   margin-top: clamp(36px, 5vw, 56px);
   list-style: none;
 }
-.variants img {
+.variants img,
+.bench img {
   width: 100%;
   max-width: 480px;
 }
@@ -610,15 +616,15 @@ pre {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .swatches label {
   position: relative;
 }
 .swatches input[type="radio"] + span {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 9px;
 }
 .swatches input[type="radio"]:checked + span {
@@ -635,7 +641,7 @@ pre {
 }
 .swatch-custom input {
   width: 40px;
-  height: 32px;
+  height: 30px;
   padding: 3px;
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -645,7 +651,8 @@ pre {
 
 .checks {
   display: grid;
-  gap: 2px;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 16px;
 }
 .checks label {
   display: flex;
@@ -762,6 +769,9 @@ pre {
   gap: 28px;
   margin-top: 32px;
 }
+.docs-example img {
+  width: 100%;
+}
 .docs-example figcaption {
   margin-top: 10px;
   overflow-wrap: anywhere;
@@ -808,6 +818,9 @@ pre {
   border: 1px solid var(--line);
   border-radius: 14px;
   overflow: hidden;
+}
+.bench img {
+  max-width: 400px;
 }
 .bench-page {
   display: grid;

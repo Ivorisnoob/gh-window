@@ -11,26 +11,30 @@ export const revalidate = 3600;
 
 const EXAMPLE = "ivorisnoob";
 
-const VARIANTS: { name: string; query: CardQuery; note: string }[] = [
+const VARIANTS: { name: string; query: CardQuery; note: string; height: number }[] = [
   {
     name: "Daylight",
     query: { theme: "light" },
     note: "For READMEs and sites with a light background.",
+    height: 302,
   },
   {
     name: "Your colour",
     query: { accent: "#8b5cf6" },
     note: "The accent colours the sky and the lights, never the words.",
+    height: 302,
   },
   {
     name: "Both together",
     query: { theme: "light", accent: "#0ea5e9" },
     note: "Any hex colour works in either theme.",
+    height: 302,
   },
   {
     name: "Only what you want",
     query: { accent: "#10b981", show: ["repos", "stars", "streak"] },
     note: "Leave parts out and the card gets shorter to fit.",
+    height: 258,
   },
 ];
 
@@ -119,7 +123,7 @@ export default async function HomePage() {
               return (
                 <li key={variant.name}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={path} alt={`${variant.name}: ${variant.note}`} width={400} />
+                  <img src={path} alt={`The card with ${path.slice(path.indexOf("?") + 1)}`} width={400} height={variant.height} />
                   <h3>{variant.name}</h3>
                   <p>{variant.note}</p>
                   <code>{path.slice(path.indexOf("?"))}</code>

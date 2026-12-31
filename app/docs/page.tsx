@@ -22,12 +22,18 @@ const CONTENTS = [
   ["test", "Test pages"],
 ];
 
-function Example({ query, children }: { query: CardQuery; children: React.ReactNode }) {
+interface ExampleProps {
+  query: CardQuery;
+  height: number;
+  children: React.ReactNode;
+}
+
+function Example({ query, height, children }: ExampleProps) {
   const path = cardPath("ivorisnoob", query);
   return (
     <figure className="docs-example">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={path} alt="" width={400} loading="lazy" />
+      <img src={path} alt="" width={400} height={height} loading="lazy" />
       <figcaption>{children}</figcaption>
     </figure>
   );
@@ -104,10 +110,10 @@ export default function DocsPage() {
               </tbody>
             </table>
             <div className="docs-examples">
-              <Example query={{ theme: "light" }}>
+              <Example query={{ theme: "light" }} height={302}>
                 <code>?theme=light</code>
               </Example>
-              <Example query={{ accent: "#f43f5e" }}>
+              <Example query={{ accent: "#f43f5e" }} height={302}>
                 <code>?accent=f43f5e</code>
               </Example>
             </div>
@@ -153,10 +159,10 @@ export default function DocsPage() {
               </tbody>
             </table>
             <div className="docs-examples">
-              <Example query={{ show: ["repos", "stars", "streak"] }}>
+              <Example query={{ show: ["repos", "stars", "streak"] }} height={258}>
                 <code>?show=repos,stars,streak</code>
               </Example>
-              <Example query={{ show: ["repos", "stars", "followers", "langs"] }}>
+              <Example query={{ show: ["repos", "stars", "followers", "langs"] }} height={160}>
                 <code>?show=repos,stars,followers,langs</code>
               </Example>
             </div>

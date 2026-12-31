@@ -269,10 +269,11 @@ function visible(color: string, theme: Theme): string {
   return color;
 }
 
+/** They start dim, not off, so a program that only draws the first frame still shows them. */
 const LIGHTS_ON =
   "@media (prefers-reduced-motion:no-preference){.on{animation:on .5s ease-out backwards}" +
   ".w0{animation-delay:.2s}.w1{animation-delay:.45s}.w2{animation-delay:.7s}.w3{animation-delay:.95s}}" +
-  "@keyframes on{from{opacity:0}}";
+  "@keyframes on{from{opacity:.2}}";
 
 interface Frame {
   palette: Palette;

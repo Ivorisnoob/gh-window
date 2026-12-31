@@ -16,11 +16,16 @@ interface Props {
   searchParams: Promise<{ username?: string | string[] }>;
 }
 
-const VARIANTS: { title: string; query: CardQuery }[] = [
-  { title: "Default", query: {} },
-  { title: "Light theme", query: { theme: "light" } },
-  { title: "Chosen parts", query: { show: ["repos", "stars", "streak"] } },
-  { title: "Without the city", query: { show: ["repos", "stars", "followers", "langs"] } },
+/** The heights hold the space while the pictures load. */
+const VARIANTS: { title: string; query: CardQuery; height: number }[] = [
+  { title: "Default", query: {}, height: 302 },
+  { title: "Light theme", query: { theme: "light" }, height: 302 },
+  { title: "Chosen parts", query: { show: ["repos", "stars", "streak"] }, height: 258 },
+  {
+    title: "Without the city",
+    query: { show: ["repos", "stars", "followers", "langs"] },
+    height: 160,
+  },
 ];
 
 export default async function TestPage({ searchParams }: Props) {
@@ -36,8 +41,8 @@ export default async function TestPage({ searchParams }: Props) {
           <div>
             <h1>Test page</h1>
             <p>
-              The card for <Link href={`/${username}`}>{username}</Link> the way a README shows it,
-              on GitHub&apos;s dark and light backgrounds.
+              The card for <Link href={`/${username}`}>{username}</Link>{" "}
+              the way a README shows it, on GitHub&apos;s dark and light backgrounds.
             </p>
           </div>
           <AddressForm
@@ -57,7 +62,12 @@ export default async function TestPage({ searchParams }: Props) {
                 {["dark", "light"].map((page) => (
                   <div key={page} className={`bench-page bench-page-${page}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={path} alt={`${variant.title} on a ${page} page`} width={400} />
+                    <img
+                      src={path}
+                      alt={`${variant.title} on a ${page} page`}
+                      width={400}
+                      height={variant.height}
+                    />
                   </div>
                 ))}
               </div>
