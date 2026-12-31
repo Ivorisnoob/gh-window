@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Theme } from "@/lib/card/palette";
 import { SECTIONS, renderCard, renderNotice, renderPostcard, type Section } from "@/lib/card/render";
 import { WORLD_NAMES, world, worldFor, type WorldName } from "@/lib/card/worlds";
@@ -54,6 +54,9 @@ const SECTION_LABELS: Record<Section, string> = {
 /** In the order they come on the card. */
 const SECTION_ORDER: Section[] = ["streak", "landmark", "repos", "stars", "followers", "langs"];
 
+const noChanges = () => () => {};
+const BLANK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E";
+
 const FORMATS = ["Markdown", "HTML", "Image link"] as const;
 type Format = (typeof FORMATS)[number];
 
@@ -72,13 +75,16 @@ export default function Builder({ username, stats, avatar, baseUrl, initial }: P
   const language = stats?.languages[0]?.name;
   const shown = chosen ?? worldFor(language);
 
+  // Twelve cities are a lot of page to send, so the browser draws them itself.
+  const drawn = useSyncExternalStore(noChanges, () => true, () => false);
   const postcards = useMemo(() => {
+    if (!drawn) return WORLD_NAMES.map((name) => ({ name, src: BLANK }));
     const weeks = stats?.weeks.length ? stats.weeks : PLAIN_YEAR;
     return WORLD_NAMES.map((name) => ({
       name,
       src: `data:image/svg+xml,${encodeURIComponent(renderPostcard(name, weeks, cardTheme))}`,
     }));
-  }, [stats, cardTheme]);
+  }, [drawn, stats, cardTheme]);
 
   // Drawn here instead of fetched, so it keeps up with a dragged colour.
   const card = useMemo(
@@ -204,7 +210,9 @@ export default function Builder({ username, stats, avatar, baseUrl, initial }: P
               />
               <span>
                 Match the top language
-                <small>{whyHome(language)}</small>
+                <small>
+                  {stats ? whyHome(language) : "GitHub isn't answering, so this is City at night for now"}
+                </small>
               </span>
             </label>
             {postcards.map(({ name, src }) => (
@@ -228,16 +236,15 @@ export default function Builder({ username, stats, avatar, baseUrl, initial }: P
         <fieldset>
           <legend>Accent</legend>
           <div className="swatches">
-            <label title="The world's own colour">
+            <label>
               <input
                 type="radio"
                 name="accent"
-                aria-label="The world's own colour"
                 checked={accent === null}
                 onChange={() => setAccent(null)}
               />
               <span className="swatch-own" style={{ background: world(shown).accent }}>
-                Its own
+                World&apos;s own
               </span>
             </label>
             {ACCENTS.map((choice) => (

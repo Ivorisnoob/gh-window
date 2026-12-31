@@ -40,8 +40,9 @@ export const foundry: World = {
           sign: accent,
           star: null,
         },
-  roof({ x, width }, top, i) {
-    if (i % 9 === 4) return box(x + width * 0.3, top - 11, 3, 11.2) + box(x + width * 0.22, top - 11, 4.2, 1.4);
+  roof({ x, width, windows }, top, i) {
+    // A quiet week has nothing burning.
+    if (i % 9 === 4 && windows.length) return box(x + width * 0.3, top - 11, 3, 11.2) + box(x + width * 0.22, top - 11, 4.2, 1.4);
     if (i % 3 === 0) return "";
     // Saw-tooth roofs, glass to the north.
     return `M${n(x)} ${n(top + 0.1)}v-3.6l${n(width / 2)} 3.6v-3.6l${n(width / 2)} 3.6z`;
@@ -74,9 +75,9 @@ export const foundry: World = {
   walls({ look, city, seed }) {
     let pipes = "";
     let puffs = "";
-    city.forEach(({ x, width, height }, i) => {
+    city.forEach(({ x, width, height, windows }, i) => {
       const top = SCENE.base - height;
-      if (i % 9 === 4) puffs += circle(x + width * 0.55, top - 14, 1.9) + circle(x + width * 0.9, top - 17.5, 2.6) + circle(x + width * 1.6, top - 21, 3.3);
+      if (i % 9 === 4 && windows.length) puffs += circle(x + width * 0.55, top - 14, 1.9) + circle(x + width * 0.9, top - 17.5, 2.6) + circle(x + width * 1.6, top - 21, 3.3);
       if (height > 30 && noise(seed + i) > 0.6) pipes += `M${n(x)} ${SCENE.base}V${n(top + 6)}`;
     });
     return path(puffs, look.trim, ' opacity=".3"') + stroke(pipes, look.trim, 0.9, ' opacity=".55"');

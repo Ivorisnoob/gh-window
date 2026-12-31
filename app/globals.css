@@ -687,6 +687,7 @@ pre {
 }
 .world img {
   width: 100%;
+  background: var(--line);
   margin-bottom: 6px;
   border-radius: 10px;
 }
@@ -715,7 +716,7 @@ pre {
   height: 30px;
   border-radius: 9px;
 }
-.swatches .swatch-own {
+.swatches input[type="radio"] + .swatch-own {
   width: auto;
   padding-inline: 10px;
   color: #11172a;

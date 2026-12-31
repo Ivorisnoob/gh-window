@@ -1,7 +1,7 @@
 import type { ContributionWeek, GitHubStats } from "../github";
 import { buildCity, hash, noise, type Building } from "./city";
 import { languageColor } from "./languages";
-import { mix, paletteFor, tint, type Palette, type Theme } from "./palette";
+import { luminance, mix, paletteFor, tint, type Palette, type Theme } from "./palette";
 import { drawText, measure, round, truncate } from "./text";
 import {
   LANDMARK_X, POSTCARD, SCENE, world, worldFor, type Look, type World, type WorldName,
@@ -156,6 +156,7 @@ export function renderNotice(
         x: MARGIN, y: BAR_HEIGHT + 56, size: 12.5, style: "text", fill: palette.muted,
       }),
       skyline(city, look, height, home),
+      lights(city, look, height),
     ].join(""),
   });
 }
@@ -296,6 +297,10 @@ function skyline(city: Building[], look: Look, ground: number, home: World): str
 }
 
 function lights(city: Building[], look: Look, ground: number): string {
+  // A dark accent mustn't hide a quiet day among the days off.
+  const [off, quiet, ...busy] = look.windows;
+  const colors = [off, tint(quiet, luminance(off) * 1.4 + 0.02, 0), ...busy];
+
   // One path per brightness and moment keeps the file small.
   const panes: string[][] = look.windows.map(() => ["", "", "", ""]);
   city.forEach((building, i) =>
@@ -308,9 +313,9 @@ function lights(city: Building[], look: Look, ground: number): string {
   return panes
     .map((groups, level) =>
       level === 0
-        ? `<path fill="${look.windows[0]}" d="${groups.join("")}"/>`
+        ? `<path fill="${off}" d="${groups.join("")}"/>`
         : groups
-            .map((d, i) => d && `<path class="on w${i}" fill="${look.windows[level]}" d="${d}"/>`)
+            .map((d, i) => d && `<path class="on w${i}" fill="${colors[level]}" d="${d}"/>`)
             .join("")
     )
     .join("");

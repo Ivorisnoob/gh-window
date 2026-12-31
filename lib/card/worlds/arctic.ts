@@ -58,7 +58,7 @@ export const arctic: World = {
     }
     const strength = theme === "dark" ? 1 : 0.7;
     return (
-      curtain("aurora", 104, 74, look.spark, 0.78 * strength) +
+      curtain("aurora", 104, 74, look.spark, 0.72 * strength) +
       stroke(rays, look.spark, 1.2, ` opacity="${0.16 * strength}"`) +
       curtain("aurora2", 88, 40, mix(look.spark, "#7a7dff", 0.65), 0.34 * strength) +
       path(far.d, look.far) +

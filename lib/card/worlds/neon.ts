@@ -49,17 +49,18 @@ export const neon: World = {
     return "";
   },
   behind({ look, seed, theme }) {
+    // Low and far off, so nobody takes them for weeks of the year.
     let far = "";
     let near = "";
     for (let i = 0; i < 24; i++) {
-      const height = 38 + noise(seed + i) * 46;
+      const height = 18 + noise(seed + i) * 26;
       far += box(i * 17 - 3, SCENE.base - height, 17.5, height);
     }
     for (let i = 0; i < 16; i++) {
-      const height = 20 + noise(seed + i + 40) * 44;
+      const height = 10 + noise(seed + i + 40) * 20;
       near += box(i * 26 - 6, SCENE.base - height, 15, height);
     }
-    return glow("haze", 200, SCENE.base, 190, look.spark, theme === "dark" ? 0.28 : 0.16) + path(far, look.far) + path(near, look.near);
+    return glow("haze", 200, SCENE.base, 190, look.spark, theme === "dark" ? 0.28 : 0.12) + path(far, look.far) + path(near, look.near);
   },
   walls({ look, city, seed }) {
     // Signs hang off the taller buildings. The lit windows go on top of them.
@@ -85,7 +86,15 @@ export const neon: World = {
       const y = SCENE.base - 26 - noise(seed + i + 9) * 10;
       wires += `M${n(from)} ${n(y)}q36 11 72 ${n(noise(seed + i + 4) * 6 - 3)}`;
     }
+    let rain = "";
+    if (look.star) {
+      for (let i = 0; i < 46; i++) {
+        const y = 62 + noise(seed + i + 200) * 84;
+        rain += `M${n(noise(seed + i + 100) * SCENE.width)} ${n(y)}l-1.6 6`;
+      }
+    }
     return (
+      stroke(rain, "#cfe9ff", 0.5, ' opacity=".28"') +
       stroke(wires, mix(look.buildings[0], "#ffffff", 0.22), 0.6) +
       plates.map((d, i) => path(d, SIGNS[i], ' class="on w3"')).join("") +
       stroke(writing, look.buildings[0], 0.9)
@@ -98,17 +107,9 @@ export const neon: World = {
       const x = 8 + i * 26 + noise(seed + i) * 14;
       puddles += `<path stroke="${SIGNS[i % 4]}" d="M${n(x)} ${SCENE.base + 3.5}h${n(4 + noise(seed + i + 5) * 9)}m-6 3h${n(3 + noise(seed + i + 6) * 5)}"/>`;
     }
-    let rain = "";
-    if (look.star) {
-      for (let i = 0; i < 46; i++) {
-        const y = 62 + noise(seed + i + 200) * 84;
-        rain += `M${n(noise(seed + i + 100) * SCENE.width)} ${n(y)}l-1.6 6`;
-      }
-    }
     return (
       strip(look.ground) +
-      `<g stroke-width="1" stroke-linecap="round" opacity=".55">${puddles}</g>` +
-      stroke(rain, "#cfe9ff", 0.5, ' opacity=".28"')
+      `<g stroke-width="1" stroke-linecap="round" opacity=".55">${puddles}</g>`
     );
   },
   tower({ look }) {

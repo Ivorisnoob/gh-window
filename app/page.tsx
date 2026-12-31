@@ -29,7 +29,7 @@ const VARIANTS: { name: string; query: CardQuery; note: string; height: number }
   {
     name: "Your colour",
     query: { world: "night", accent: "#8b5cf6" },
-    note: "The accent colours the sky and the lights, never the words.",
+    note: "The accent colours the sky, the lights and the sign.",
     height: 328,
   },
   {
